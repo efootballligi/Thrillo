@@ -38,6 +38,7 @@ label{display:block;color:var(--mu);font-size:13px;margin-bottom:3px}
 .hide{display:none!important}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{color:var(--mu);font-size:13px}
+body.hasSlip main{padding-bottom:380px}
 </style>
 </head>
 <body>
@@ -94,8 +95,10 @@ label{display:block;color:var(--mu);font-size:13px;margin-bottom:3px}
 </main>
 
 <div class="slip" id="slip"><div>
-  <div class="row" style="border:0"><span id="slipInfo"></span><a href="#" id="slipX" style="color:var(--mu)">Futa</a></div>
-  <label for="stake">Dau (TZS, kuanzia 500)</label><input id="stake" type="number" min="500" inputmode="numeric">
+  <div class="row" style="border:0;padding-top:0"><b id="slipTitle">Mkeka</b><a href="#" id="slipX" style="color:var(--mu)">Futa yote</a></div>
+  <div id="slipList" style="max-height:26vh;overflow:auto"></div>
+  <div class="row"><span>Jumla ya odds</span><b id="totOdds">0</b></div>
+  <label for="stake" style="margin-top:8px">Dau (TZS, kuanzia 500)</label><input id="stake" type="number" min="500" inputmode="numeric">
   <div class="row" style="border:0"><span>Unaweza kushinda</span><b id="win" style="color:var(--ok)">0</b></div>
   <button class="btn" id="placeBtn">Weka dau</button>
 </div></div>
@@ -173,7 +176,8 @@ async function render() {
 }
 async function refreshBal() { const {data} = await sb.from('wallets').select('balance').eq('user_id', user.id).single(); $('#bal').textContent = 'TZS ' + fmt(data?.balance ?? 0); }
 
-// ---- matches + slip
+// ---- matches + slip (picha 1 = dau la mechi moja, 2 au zaidi = mkeka)
+let picks = [];
 async function loadEvents() {
   refreshBal();
   const {data} = await sb.from('events').select('*').eq('status', 'open').gt('starts_at', new Date().toISOString()).order('starts_at');
@@ -182,23 +186,49 @@ async function loadEvents() {
     <div class="teams">${esc(e.home)} vs ${esc(e.away)}</div>
     <div class="odds">${['home','draw','away'].map(p => `<button class="odd" data-e="${e.id}" data-p="${p}" data-o="${e['odds_' + p]}" data-t="${esc(e.home)} vs ${esc(e.away)}"><small>${NAMES[p]}</small><b>${e['odds_' + p]}</b></button>`).join('')}</div></div>`).join('')
     || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
-  $$('.odd').forEach(b => b.onclick = () => { slip = {e: +b.dataset.e, p: b.dataset.p, o: +b.dataset.o};
-    $$('.odd').forEach(x => x.classList.toggle('on', x === b));
-    $('#slipInfo').textContent = `${b.dataset.t}: ${NAMES[slip.p]} @ ${slip.o}`; $('#slip').style.display = 'block'; calc(); });
+  $$('.odd').forEach(b => b.onclick = () => {
+    const e = +b.dataset.e, p = b.dataset.p, i = picks.findIndex(x => x.e === e);
+    if (i >= 0 && picks[i].p === p) picks.splice(i, 1);
+    else if (i >= 0) picks[i] = {e, p, o: +b.dataset.o, t: b.dataset.t};
+    else if (picks.length >= 20) return toast('Mkeka unaruhusu mechi 20 tu');
+    else picks.push({e, p, o: +b.dataset.o, t: b.dataset.t});
+    paint();
+  });
+  paint();
 }
-const calc = () => $('#win').textContent = 'TZS ' + fmt((+$('#stake').value || 0) * (slip?.o || 0));
+const totOdds = () => Math.min(10000, Math.round(picks.reduce((a, x) => a * x.o, 1) * 100) / 100);
+function paint() {
+  $$('.odd').forEach(b => b.classList.toggle('on', picks.some(x => x.e === +b.dataset.e && x.p === b.dataset.p)));
+  const n = picks.length;
+  $('#slip').style.display = n ? 'block' : 'none'; document.body.classList.toggle('hasSlip', n > 0);
+  $('#slipTitle').textContent = n > 1 ? `Mkeka (mechi ${n})` : 'Dau la mechi moja';
+  $('#placeBtn').textContent = n > 1 ? 'Weka mkeka' : 'Weka dau';
+  $('#slipList').innerHTML = picks.map(x => `<div class="row"><span>${esc(x.t)}<div class="meta">${NAMES[x.p]} @ ${x.o}</div></span><a href="#" data-rm="${x.e}" style="color:var(--mu);padding:0 6px">✕</a></div>`).join('');
+  $$('[data-rm]').forEach(a => a.onclick = ev => { ev.preventDefault(); picks = picks.filter(x => x.e !== +a.dataset.rm); paint(); });
+  calc();
+}
+function calc() { const t = picks.length ? totOdds() : 0; $('#totOdds').textContent = t; $('#win').textContent = 'TZS ' + fmt((+$('#stake').value || 0) * t); }
 $('#stake').oninput = calc;
-$('#slipX').onclick = e => { e.preventDefault(); slip = null; $('#slip').style.display = 'none'; $$('.odd').forEach(x => x.classList.remove('on')); };
+$('#slipX').onclick = e => { e.preventDefault(); picks = []; paint(); };
 $('#placeBtn').onclick = async () => {
-  const s = +$('#stake').value; if (!slip || s < 500) return toast('Dau la chini ni TZS 500');
-  if (await rpc('place_bet', {p_event: slip.e, p_pick: slip.p, p_stake: s})) { toast('Dau limewekwa'); $('#slipX').click(); $('#stake').value = ''; refreshBal(); }
+  const s = +$('#stake').value; if (!picks.length || s < 500) return toast('Dau la chini ni TZS 500');
+  const ok = picks.length === 1
+    ? await rpc('place_bet', {p_event: picks[0].e, p_pick: picks[0].p, p_stake: s})
+    : await rpc('place_acca', {p_picks: picks.map(x => ({event: x.e, pick: x.p})), p_stake: s});
+  if (ok) { toast(picks.length > 1 ? 'Mkeka umewekwa' : 'Dau limewekwa'); picks = []; $('#stake').value = ''; paint(); refreshBal(); }
 };
 
 // ---- my bets / wallet
 async function loadBets() {
-  const {data} = await sb.from('bets').select('*, events(home, away)').order('created_at', {ascending: false}).limit(50);
-  $('#mybets').innerHTML = data?.map(b => `<div class="row"><div>${esc(b.events.home)} vs ${esc(b.events.away)}<div class="meta">${NAMES[b.pick]} @ ${b.odds} · TZS ${fmt(b.stake)}</div></div>
-    <div class="${b.status}">${{pending: 'Inasubiri', won: 'Umeshinda ' + fmt(b.payout), lost: 'Umepoteza'}[b.status]}</div></div>`).join('') || '<p class="note">Bado hujaweka dau.</p>';
+  const [a, b] = await Promise.all([
+    sb.from('bets').select('*, events(home, away)').order('created_at', {ascending: false}).limit(50),
+    sb.from('accas').select('*, acca_legs(pick, odds, status, events(home, away))').order('created_at', {ascending: false}).limit(50)]);
+  const L = {pending: 'Inasubiri', lost: 'Umepoteza'};
+  const items = [
+    ...(a.data || []).map(x => ({t: x.created_at, h: `<div class="row"><div>${esc(x.events.home)} vs ${esc(x.events.away)}<div class="meta">${NAMES[x.pick]} @ ${x.odds} · TZS ${fmt(x.stake)}</div></div><div class="${x.status}">${x.status === 'won' ? 'Umeshinda ' + fmt(x.payout) : L[x.status]}</div></div>`})),
+    ...(b.data || []).map(k => ({t: k.created_at, h: `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Mkeka (mechi ${k.acca_legs.length})</b><span class="${k.status}">${k.status === 'won' ? 'Umeshinda ' + fmt(k.payout) : L[k.status]}</span></div><div class="meta">Odds ${k.total_odds} · Dau TZS ${fmt(k.stake)}</div>${k.acca_legs.map(l => `<div class="meta">${esc(l.events.home)} vs ${esc(l.events.away)}: ${NAMES[l.pick]} @ ${l.odds} <span class="${l.status}">${{pending: '•', won: '✓', lost: '✗'}[l.status]}</span></div>`).join('')}</div>`}))
+  ].sort((x, y) => new Date(y.t) - new Date(x.t));
+  $('#mybets').innerHTML = items.map(i => i.h).join('') || '<p class="note">Bado hujaweka dau.</p>';
 }
 async function loadWallet() {
   refreshBal();
