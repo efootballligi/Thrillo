@@ -55,6 +55,7 @@ label{display:block;color:var(--mu);font-size:13px;margin-bottom:3px}
   <label for="em">Email</label><input id="em" type="email" autocomplete="email">
   <label for="pw">Nenosiri</label><input id="pw" type="password" autocomplete="current-password" minlength="8">
   <button class="btn" id="authBtn">Ingia</button>
+  <p id="authMsg" role="alert" style="min-height:1.5em;font-weight:600;margin:10px 0 0"></p>
   <p class="note"><a href="#" id="swap" style="color:var(--gold)">Huna akaunti? Jisajili</a></p>
   <p class="note">Cheza kwa kuwajibika. Ni kwa miaka 18+ pekee.</p>
 </section>
@@ -107,6 +108,7 @@ label{display:block;color:var(--mu);font-size:13px;margin-bottom:3px}
 <script>
 // 1) Paste your keys from Supabase > Project Settings > API (the anon key is safe to expose; RLS protects data)
 const SB_URL = 'https://wvqccspwixcxxjitngmo.supabase.co', SB_KEY = 'sb_publishable_RubMeP_UnRQSs4XQxWyABA_bntdnPOx';
+if (!window.supabase) { document.querySelector('main').innerHTML = '<p style="color:var(--hot);font-weight:600">Imeshindwa kupakia mfumo. Angalia mtandao wako kisha pakia ukurasa upya.</p>'; throw new Error('supabase not loaded'); }
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const fmt = n => Number(n).toLocaleString('en-US', {maximumFractionDigits: 2});
@@ -121,16 +123,25 @@ async function rpc(fn, args) { const {error} = await sb.rpc(fn, args); if (error
 $('#swap').onclick = e => { e.preventDefault(); signup = !signup; $('#signupOnly').classList.toggle('hide', !signup);
   $('#authTitle').textContent = signup ? 'Fungua akaunti' : 'Ingia Thrillo'; $('#authBtn').textContent = signup ? 'Jisajili' : 'Ingia';
   $('#swap').textContent = signup ? 'Una akaunti? Ingia' : 'Huna akaunti? Jisajili'; };
+function authMsg(m, ok) { const e = $('#authMsg'); e.textContent = m; e.style.color = ok ? 'var(--ok)' : 'var(--hot)'; }
 $('#authBtn').onclick = async () => {
-  const email = $('#em').value.trim(), password = $('#pw').value;
-  if (signup) {
-    const dob = $('#dob').value, age = (Date.now() - new Date(dob)) / 31557600000;
-    if (!dob || age < 18) return toast('Lazima uwe na miaka 18 au zaidi');
-    const {error} = await sb.auth.signUp({email, password, options: {data: {full_name: $('#fn').value, phone: $('#ph').value, dob}}});
-    if (error) return toast(error.message); toast('Umejisajili. Angalia email yako kuthibitisha kama inahitajika.');
-  } else {
-    const {error} = await sb.auth.signInWithPassword({email, password}); if (error) toast('Email au nenosiri si sahihi');
-  }
+  const btn = $('#authBtn'), email = $('#em').value.trim(), password = $('#pw').value;
+  authMsg('');
+  if (!email || !password) return authMsg('Weka email na nenosiri');
+  btn.disabled = true; btn.textContent = 'Inasubiri...';
+  try {
+    if (signup) {
+      const dob = $('#dob').value, age = (Date.now() - new Date(dob)) / 31557600000;
+      if (!dob || age < 18) throw new Error('Lazima uwe na miaka 18 au zaidi');
+      const {error} = await sb.auth.signUp({email, password, options: {data: {full_name: $('#fn').value, phone: $('#ph').value, dob}}});
+      if (error) throw error;
+      authMsg('Umejisajili. Kama haikuingia moja kwa moja, bonyeza Ingia.', true);
+    } else {
+      const {error} = await sb.auth.signInWithPassword({email, password});
+      if (error) throw error;
+    }
+  } catch (e) { authMsg(e.message || 'Hitilafu ya mtandao. Jaribu tena.'); }
+  btn.disabled = false; btn.textContent = signup ? 'Jisajili' : 'Ingia';
 };
 $('#out').onclick = () => sb.auth.signOut();
 
