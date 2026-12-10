@@ -108,6 +108,12 @@ body.hasSlip main{padding-bottom:380px}
   <button data-v="wallet">Akaunti</button><button data-v="admin" class="hide" id="adminTab">Admin</button>
 </nav>
 
+<div id="err" role="alert" style="display:none;position:fixed;left:8px;right:8px;bottom:60px;z-index:20;background:#ff3d71;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;word-break:break-word"></div>
+<script>
+function showErr(m){const e=document.getElementById('err');e.style.display='block';e.textContent='Hitilafu: '+m;}
+addEventListener('error',ev=>showErr(ev.message));
+addEventListener('unhandledrejection',ev=>showErr(ev.reason?.message||ev.reason));
+</script>
 <script>
 // 1) Paste your keys from Supabase > Project Settings > API (the anon key is safe to expose; RLS protects data)
 const SB_URL = 'https://wvqccspwixcxxjitngmo.supabase.co', SB_KEY = 'sb_publishable_RubMeP_UnRQSs4XQxWyABA_bntdnPOx';
@@ -140,8 +146,9 @@ $('#authBtn').onclick = async () => {
       if (error) throw error;
       authMsg('Umejisajili. Kama haikuingia moja kwa moja, bonyeza Ingia.', true);
     } else {
-      const {error} = await sb.auth.signInWithPassword({email, password});
+      const {data, error} = await sb.auth.signInWithPassword({email, password});
       if (error) throw error;
+      user = data.session?.user || null; await render();
     }
   } catch (e) { authMsg(e.message || 'Hitilafu ya mtandao. Jaribu tena.'); }
   btn.disabled = false; btn.textContent = signup ? 'Jisajili' : 'Ingia';
@@ -165,9 +172,10 @@ $$('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
 
 async function boot() {
   const {data} = await sb.auth.getSession(); user = data.session?.user || null; await render();
-  sb.auth.onAuthStateChange((_, s) => { user = s?.user || null; render(); });
+  sb.auth.onAuthStateChange((_, s) => { setTimeout(() => { user = s?.user || null; render(); }, 0); });
 }
-async function render() {
+async function render() { try { await render2(); } catch (e) { showErr('render: ' + (e.message || e)); } }
+async function render2() {
   const on = !!user;
   $('#auth').classList.toggle('hide', on); $('#nav').classList.toggle('hide', !on); $('#bal').classList.toggle('hide', !on);
   if (!on) { profile = null; ['matches','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.add('hide')); $('#slip').style.display = 'none'; return; }
