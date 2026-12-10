@@ -39,6 +39,8 @@ label{display:block;color:var(--mu);font-size:13px;margin-bottom:3px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .note{color:var(--mu);font-size:13px}
 body.hasSlip main{padding-bottom:380px}
+.live{color:var(--hot);font-weight:800;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
+summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -88,6 +90,15 @@ body.hasSlip main{padding-bottom:380px}
     <div><label for="o-d">Odds X</label><input id="o-d" type="number" step="0.01"></div>
     <div><label for="o-a">Odds 2</label><input id="o-a" type="number" step="0.01"></div>
   </div>
+  <p class="note">Machaguo ya ziada (si lazima, acha tupu usipoyajua):</p>
+  <div class="grid2" style="grid-template-columns:repeat(3,1fr)">
+    <div><label for="o-o15">Over 1.5</label><input id="o-o15" type="number" step="0.01"></div>
+    <div><label for="o-u15">Under 1.5</label><input id="o-u15" type="number" step="0.01"></div>
+    <div><label for="o-o25">Over 2.5</label><input id="o-o25" type="number" step="0.01"></div>
+    <div><label for="o-u25">Under 2.5</label><input id="o-u25" type="number" step="0.01"></div>
+    <div><label for="o-gg">GG</label><input id="o-gg" type="number" step="0.01"></div>
+    <div><label for="o-ng">NG</label><input id="o-ng" type="number" step="0.01"></div>
+  </div>
   <button class="btn" id="addEv">Ongeza mechi</button>
   <h2 style="margin-top:24px">Maliza mechi</h2><div id="openEvs"></div>
   <h2 style="margin-top:24px">Kumbukumbu za admin</h2><div id="audit"></div>
@@ -123,7 +134,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const fmt = n => Number(n).toLocaleString('en-US', {maximumFractionDigits: 2});
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user = null, profile = null, slip = null, signup = false, taps = 0, tapTimer;
-const NAMES = {home: '1', draw: 'X', away: '2'};
+const NAMES = {home: '1', draw: 'X', away: '2', '1x': '1X', '12': '12', x2: 'X2', o15: 'Over 1.5', u15: 'Under 1.5', o25: 'Over 2.5', u25: 'Under 2.5', gg: 'GG', ng: 'NG'};
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 3000); }
 async function rpc(fn, args) { const {error} = await sb.rpc(fn, args); if (error) { toast(error.message); return false; } return true; }
@@ -186,14 +197,19 @@ async function refreshBal() { const {data} = await sb.from('wallets').select('ba
 
 // ---- matches + slip (picha 1 = dau la mechi moja, 2 au zaidi = mkeka)
 let picks = [];
+const GROUPS = [['Nafasi maradufu', ['1x','12','x2']], ['Magoli 1.5', ['o15','u15']], ['Magoli 2.5', ['o25','u25']], ['Timu zote kufunga', ['gg','ng']]];
+const BTN = (e, p) => e['odds_' + p] ? `<button class="odd" data-e="${e.id}" data-p="${p}" data-o="${e['odds_' + p]}" data-t="${esc(e.home)} vs ${esc(e.away)}"><small>${NAMES[p]}</small><b>${e['odds_' + p]}</b></button>` : '';
 async function loadEvents() {
   refreshBal();
-  const {data} = await sb.from('events').select('*').eq('status', 'open').gt('starts_at', new Date().toISOString()).order('starts_at');
-  $('#events').innerHTML = (data?.length ? data : []).map(e => `
-    <div class="ev"><div class="meta">${esc(e.league)} · ${new Date(e.starts_at).toLocaleString('sw-TZ', {dateStyle: 'medium', timeStyle: 'short'})}</div>
-    <div class="teams">${esc(e.home)} vs ${esc(e.away)}</div>
-    <div class="odds">${['home','draw','away'].map(p => `<button class="odd" data-e="${e.id}" data-p="${p}" data-o="${e['odds_' + p]}" data-t="${esc(e.home)} vs ${esc(e.away)}"><small>${NAMES[p]}</small><b>${e['odds_' + p]}</b></button>`).join('')}</div></div>`).join('')
-    || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
+  const {data} = await sb.from('events').select('*').eq('status', 'open').gt('starts_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('starts_at');
+  $('#events').innerHTML = (data?.length ? data : []).map(e => {
+    const live = new Date(e.starts_at) <= new Date();
+    const more = GROUPS.map(([t, ps]) => { const h = ps.map(p => BTN(e, p)).join(''); return h ? `<div class="meta" style="margin:10px 0 6px">${t}</div><div class="odds" style="grid-template-columns:repeat(${ps.length},1fr)">${h}</div>` : ''; }).join('');
+    return `<div class="ev"><div class="meta">${live ? '<span class="live">● LIVE</span> · ' : ''}${esc(e.league)} · ${new Date(e.starts_at).toLocaleString('sw-TZ', {dateStyle: 'medium', timeStyle: 'short'})}</div>
+      <div class="teams">${esc(e.home)} ${live && e.home_goals != null ? e.home_goals + ' - ' + e.away_goals : 'vs'} ${esc(e.away)}</div>
+      ${live ? '<p class="note" style="margin:0">Mechi inaendelea. Dau limefungwa.</p>'
+        : `<div class="odds">${['home','draw','away'].map(p => BTN(e, p)).join('')}</div>${more ? `<details><summary>Machaguo zaidi</summary>${more}</details>` : ''}`}</div>`;
+  }).join('') || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
   $$('.odd').forEach(b => b.onclick = () => {
     const e = +b.dataset.e, p = b.dataset.p, i = picks.findIndex(x => x.e === e);
     if (i >= 0 && picks[i].p === p) picks.splice(i, 1);
@@ -249,14 +265,19 @@ $('#wd').onclick = async () => { if (await rpc('demo_withdraw', {p_amount: +$('#
 // ---- admin
 async function loadAdmin() {
   const {data} = await sb.from('events').select('*').eq('status', 'open').order('starts_at');
-  $('#openEvs').innerHTML = data?.map(e => `<div class="ev"><div class="teams">${esc(e.home)} vs ${esc(e.away)}</div><div class="odds">${['home','draw','away'].map(p => `<button class="odd" data-s="${e.id}" data-r="${p}">Mshindi ${NAMES[p]}</button>`).join('')}</div></div>`).join('') || '<p class="note">Hakuna mechi wazi.</p>';
-  $$('[data-s]').forEach(b => b.onclick = async () => { if (confirm('Maliza mechi hii? Haibadilishwi baadaye.') && await rpc('admin_settle', {p_event: +b.dataset.s, p_result: b.dataset.r})) { toast('Imemalizwa'); loadAdmin(); } });
+  $('#openEvs').innerHTML = data?.map(e => `<div class="ev"><div class="teams">${esc(e.home)} vs ${esc(e.away)}</div><div class="grid2" style="grid-template-columns:1fr 1fr 1fr"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.home)}" aria-label="Magoli ${esc(e.home)}" id="hg${e.id}"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.away)}" aria-label="Magoli ${esc(e.away)}" id="ag${e.id}"><button class="btn" data-s="${e.id}">Maliza</button></div></div>`).join('') || '<p class="note">Hakuna mechi wazi.</p>';
+  $$('[data-s]').forEach(b => b.onclick = async () => {
+    const hg = $('#hg' + b.dataset.s).value, ag = $('#ag' + b.dataset.s).value;
+    if (hg === '' || ag === '') return toast('Weka magoli ya timu zote mbili');
+    if (confirm(`Maliza mechi kwa ${hg} - ${ag}? Haibadilishwi baadaye.`) && await rpc('admin_settle', {p_event: +b.dataset.s, p_home: +hg, p_away: +ag})) { toast('Imemalizwa'); loadAdmin(); }
+  });
   const {data: a} = await sb.from('audit_log').select('*').order('created_at', {ascending: false}).limit(15);
   $('#audit').innerHTML = a?.map(x => `<div class="row"><span>${esc(x.action)}</span><span class="meta">${new Date(x.created_at).toLocaleString('sw-TZ')}</span></div>`).join('') || '';
 }
 $('#addEv').onclick = async () => {
-  const f = id => $('#' + id).value;
-  if (await rpc('admin_add_event', {p_league: f('a-lg'), p_home: f('a-h'), p_away: f('a-a'), p_start: new Date(f('a-s')).toISOString(), p_h: +f('o-h'), p_d: +f('o-d'), p_a: +f('o-a')})) { toast('Mechi imeongezwa'); loadAdmin(); }
+  const f = id => $('#' + id).value, v = id => f(id) === '' ? null : +f(id);
+  if (await rpc('admin_add_event', {p_league: f('a-lg'), p_home: f('a-h'), p_away: f('a-a'), p_start: new Date(f('a-s')).toISOString(), p_h: +f('o-h'), p_d: +f('o-d'), p_a: +f('o-a'),
+    p_o15: v('o-o15'), p_u15: v('o-u15'), p_o25: v('o-o25'), p_u25: v('o-u25'), p_gg: v('o-gg'), p_ng: v('o-ng')})) { toast('Mechi imeongezwa'); loadAdmin(); }
 };
 boot();
 </script>
