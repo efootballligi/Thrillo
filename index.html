@@ -41,10 +41,18 @@ label{display:block;color:var(--mu);font-size:13px;margin-bottom:3px}
 body.hasSlip main{padding-bottom:380px}
 .live{color:var(--hot);font-weight:800;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
 summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
+.promo{background:linear-gradient(135deg,#ff3d71,#7b2ff7);border-radius:16px;padding:18px;margin-bottom:16px}.promo b{font-size:22px}.promo p{margin:4px 0 12px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.tm{flex:1;min-width:0;font-weight:600;font-size:16px}.tm div{margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .odds{display:flex;gap:6px}.mrow .odd{border-radius:999px;padding:8px 12px;min-width:62px}
+.score{font-weight:800;font-size:20px;color:var(--gold);text-align:center}.score div{margin:3px 0}
+.bal{display:flex;align-items:center;gap:10px;padding:4px 6px 4px 14px}
+.plus{width:28px;height:28px;border-radius:50%;border:0;background:var(--hot);color:#fff;font-weight:800;font-size:18px;line-height:1;cursor:pointer}
+.balcard{background:#0b0813;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin-bottom:14px}.balcard small{color:var(--mu)}.balcard b{display:block;font-size:30px;color:var(--gold)}
+.disc{color:var(--mu);font-size:12px;border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
 </style>
 </head>
 <body>
-<header><div class="logo" id="logo">Thrill<i>o</i></div><div class="bal hide" id="bal"></div></header>
+<header><div class="logo" id="logo">Thrill<i>o</i></div><div class="bal hide" id="bal"><span id="balTxt"></span><button class="plus" id="plus" aria-label="Weka pesa">+</button></div></header>
 <div id="toast" role="status"></div>
 <main>
 <!-- AUTH -->
@@ -64,7 +72,12 @@ summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
 </section>
 
 <!-- MATCHES -->
-<section id="v-matches" class="hide"><h2>Mechi</h2><div id="events"></div></section>
+<section id="v-matches" class="hide">
+  <div class="promo"><b>Karibu Thrillo</b><p>Chagua mechi, weka dau, shinda.</p><button class="btn" id="goDep" style="width:auto;padding:10px 18px">Weka pesa</button></div>
+  <h2>Mechi za leo</h2><div id="events"></div>
+  <p class="disc">18+ Cheza kwa kuwajibika. Kubeti kunaweza kusababisha uraibu na hasara ya kifedha.</p>
+</section>
+<section id="v-live" class="hide"><h2>LIVE</h2><div id="liveList"></div></section>
 
 <!-- MY BETS -->
 <section id="v-bets" class="hide"><h2>Dau zangu</h2><div id="mybets"></div></section>
@@ -72,6 +85,7 @@ summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
 <!-- WALLET -->
 <section id="v-wallet" class="hide">
   <h2>Akaunti</h2>
+  <div class="balcard"><small>Salio lote</small><b id="balBig">TZS 0</b></div>
   <p class="note">Majaribio: pesa hizi si halisi. Malipo halisi (Abliner) yataongezwa mwisho.</p>
   <label for="amt">Kiasi (TZS)</label><input id="amt" type="number" min="500" inputmode="numeric">
   <div class="grid2"><button class="btn" id="dep">Weka pesa</button><button class="btn alt" id="wd">Toa pesa</button></div>
@@ -115,8 +129,9 @@ summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
 </div></div>
 
 <nav id="nav" class="hide">
-  <button data-v="matches" class="on">Mechi</button><button data-v="bets">Dau zangu</button>
-  <button data-v="wallet">Akaunti</button><button data-v="admin" class="hide" id="adminTab">Admin</button>
+  <button data-v="matches" class="on">Nyumbani</button><button data-v="live">Live</button>
+  <button data-v="bets">Dau zangu</button><button data-v="wallet">Akaunti</button>
+  <button data-v="admin" class="hide" id="adminTab">Admin</button>
 </nav>
 
 <div id="err" role="alert" style="display:none;position:fixed;left:8px;right:8px;bottom:60px;z-index:20;background:#ff3d71;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;word-break:break-word"></div>
@@ -174,10 +189,10 @@ $('#logo').onclick = () => {
 
 // ---- navigation
 function show(v) {
-  ['matches','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.toggle('hide', x !== v));
+  ['matches','live','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.toggle('hide', x !== v));
   $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'admin') $('#adminTab').classList.remove('hide');
-  ({matches: loadEvents, bets: loadBets, wallet: loadWallet, admin: loadAdmin})[v]();
+  ({matches: loadEvents, live: loadEvents, bets: loadBets, wallet: loadWallet, admin: loadAdmin})[v]();
 }
 $$('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
 
@@ -189,27 +204,31 @@ async function render() { try { await render2(); } catch (e) { showErr('render: 
 async function render2() {
   const on = !!user;
   $('#auth').classList.toggle('hide', on); $('#nav').classList.toggle('hide', !on); $('#bal').classList.toggle('hide', !on);
-  if (!on) { profile = null; ['matches','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.add('hide')); $('#slip').style.display = 'none'; return; }
+  if (!on) { profile = null; ['matches','live','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.add('hide')); $('#slip').style.display = 'none'; return; }
   ({data: profile} = await sb.from('profiles').select('*').eq('id', user.id).single());
   show('matches');
 }
-async function refreshBal() { const {data} = await sb.from('wallets').select('balance').eq('user_id', user.id).single(); $('#bal').textContent = 'TZS ' + fmt(data?.balance ?? 0); }
+async function refreshBal() { const {data} = await sb.from('wallets').select('balance').eq('user_id', user.id).single(); const t = 'TZS ' + fmt(data?.balance ?? 0); $('#balTxt').textContent = t; $('#balBig').textContent = t; }
 
 // ---- matches + slip (picha 1 = dau la mechi moja, 2 au zaidi = mkeka)
 let picks = [];
 const GROUPS = [['Nafasi maradufu', ['1x','12','x2']], ['Magoli 1.5', ['o15','u15']], ['Magoli 2.5', ['o25','u25']], ['Timu zote kufunga', ['gg','ng']]];
 const BTN = (e, p) => e['odds_' + p] ? `<button class="odd" data-e="${e.id}" data-p="${p}" data-o="${e['odds_' + p]}" data-t="${esc(e.home)} vs ${esc(e.away)}"><small>${NAMES[p]}</small><b>${e['odds_' + p]}</b></button>` : '';
+const row = (e, live) => {
+  const n = GROUPS.reduce((a, [, ps]) => a + ps.filter(p => e['odds_' + p]).length, 0);
+  const more = GROUPS.map(([t, ps]) => { const h = ps.map(p => BTN(e, p)).join(''); return h ? `<div class="meta" style="margin:10px 0 6px">${t}</div><div class="odds" style="display:grid;grid-template-columns:repeat(${ps.length},1fr)">${h}</div>` : ''; }).join('');
+  const when = new Date(e.starts_at).toLocaleString('sw-TZ', {dateStyle: 'medium', timeStyle: 'short'});
+  return `<div class="ev"><div class="meta" style="display:flex;justify-content:space-between;gap:8px"><span>${live ? '<span class="live">● LIVE</span> · ' : ''}${esc(e.league)}</span><span>${when}</span></div>
+    <div class="mrow"><div class="tm"><div>${esc(e.home)}</div><div>${esc(e.away)}</div></div>
+    ${live ? `<div class="score"><div>${e.home_goals ?? '-'}</div><div>${e.away_goals ?? '-'}</div></div>` : `<div class="odds">${['home','draw','away'].map(p => BTN(e, p)).join('')}</div>`}</div>
+    ${live ? '<p class="note" style="margin:6px 0 0">Mechi inaendelea. Dau limefungwa.</p>' : (more ? `<details><summary>+${n} machaguo</summary>${more}</details>` : '')}</div>`;
+};
 async function loadEvents() {
   refreshBal();
   const {data} = await sb.from('events').select('*').eq('status', 'open').gt('starts_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('starts_at');
-  $('#events').innerHTML = (data?.length ? data : []).map(e => {
-    const live = new Date(e.starts_at) <= new Date();
-    const more = GROUPS.map(([t, ps]) => { const h = ps.map(p => BTN(e, p)).join(''); return h ? `<div class="meta" style="margin:10px 0 6px">${t}</div><div class="odds" style="grid-template-columns:repeat(${ps.length},1fr)">${h}</div>` : ''; }).join('');
-    return `<div class="ev"><div class="meta">${live ? '<span class="live">● LIVE</span> · ' : ''}${esc(e.league)} · ${new Date(e.starts_at).toLocaleString('sw-TZ', {dateStyle: 'medium', timeStyle: 'short'})}</div>
-      <div class="teams">${esc(e.home)} ${live && e.home_goals != null ? e.home_goals + ' - ' + e.away_goals : 'vs'} ${esc(e.away)}</div>
-      ${live ? '<p class="note" style="margin:0">Mechi inaendelea. Dau limefungwa.</p>'
-        : `<div class="odds">${['home','draw','away'].map(p => BTN(e, p)).join('')}</div>${more ? `<details><summary>Machaguo zaidi</summary>${more}</details>` : ''}`}</div>`;
-  }).join('') || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
+  const now = new Date(), all = data || [], liveEv = all.filter(e => new Date(e.starts_at) <= now), upEv = all.filter(e => new Date(e.starts_at) > now);
+  $('#events').innerHTML = upEv.map(e => row(e, false)).join('') || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
+  $('#liveList').innerHTML = liveEv.map(e => row(e, true)).join('') || '<p class="note">Hakuna mechi za LIVE kwa sasa.</p>';
   $$('.odd').forEach(b => b.onclick = () => {
     const e = +b.dataset.e, p = b.dataset.p, i = picks.findIndex(x => x.e === e);
     if (i >= 0 && picks[i].p === p) picks.splice(i, 1);
@@ -279,6 +298,7 @@ $('#addEv').onclick = async () => {
   if (await rpc('admin_add_event', {p_league: f('a-lg'), p_home: f('a-h'), p_away: f('a-a'), p_start: new Date(f('a-s')).toISOString(), p_h: +f('o-h'), p_d: +f('o-d'), p_a: +f('o-a'),
     p_o15: v('o-o15'), p_u15: v('o-u15'), p_o25: v('o-o25'), p_u25: v('o-u25'), p_gg: v('o-gg'), p_ng: v('o-ng')})) { toast('Mechi imeongezwa'); loadAdmin(); }
 };
+$('#plus').onclick = () => show('wallet'); $('#goDep').onclick = () => show('wallet');
 boot();
 </script>
 </body>
