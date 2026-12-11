@@ -49,6 +49,7 @@ summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
 .plus{width:28px;height:28px;border-radius:50%;border:0;background:var(--hot);color:#fff;font-weight:800;font-size:18px;line-height:1;cursor:pointer}
 .balcard{background:#0b0813;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin-bottom:14px}.balcard small{color:var(--mu)}.balcard b{display:block;font-size:30px;color:var(--gold)}
 .disc{color:var(--mu);font-size:12px;border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
+.void,.partial{color:var(--mu)}
 </style>
 </head>
 <body>
@@ -149,7 +150,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const fmt = n => Number(n).toLocaleString('en-US', {maximumFractionDigits: 2});
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user = null, profile = null, slip = null, signup = false, taps = 0, tapTimer;
-const NAMES = {home: '1', draw: 'X', away: '2', '1x': '1X', '12': '12', x2: 'X2', o15: 'Over 1.5', u15: 'Under 1.5', o25: 'Over 2.5', u25: 'Under 2.5', gg: 'GG', ng: 'NG'};
+const NAMES0 = {}; const NAMES = {home: '1', draw: 'X', away: '2', '1x': '1X', '12': '12', x2: 'X2', o15: 'Over 1.5', u15: 'Under 1.5', o25: 'Over 2.5', u25: 'Under 2.5', gg: 'GG', ng: 'NG'};
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 3000); }
 async function rpc(fn, args) { const {error} = await sb.rpc(fn, args); if (error) { toast(error.message); return false; } return true; }
@@ -212,15 +213,33 @@ async function refreshBal() { const {data} = await sb.from('wallets').select('ba
 
 // ---- matches + slip (picha 1 = dau la mechi moja, 2 au zaidi = mkeka)
 let picks = [];
-const GROUPS = [['Nafasi maradufu', ['1x','12','x2']], ['Magoli 1.5', ['o15','u15']], ['Magoli 2.5', ['o25','u25']], ['Timu zote kufunga', ['gg','ng']]];
-const BTN = (e, p) => e['odds_' + p] ? `<button class="odd" data-e="${e.id}" data-p="${p}" data-o="${e['odds_' + p]}" data-t="${esc(e.home)} vs ${esc(e.away)}"><small>${NAMES[p]}</small><b>${e['odds_' + p]}</b></button>` : '';
+const MN = {mw: '1X2', dnb: 'Home/Away', dc: 'Nafasi maradufu', ah: 'Handicap', ou: 'Magoli', gl: 'Goal Line', btts: 'GG/NG', oe: 'Odd/Even', htft: 'HT/FT', fhw: 'Kipindi 1', shw: 'Kipindi 2', dc1h: 'Nafasi maradufu K1', ou1h: 'Magoli K1', gl1h: 'Goal Line K1', ah1h: 'Handicap K1', oe1h: 'Odd/Even K1', btts1h: 'GG/NG K1', cs: 'Matokeo kamili'};
+const TR = {home: '1', draw: 'X', away: '2', '1x': '1X', '12': '12', x2: 'X2', yes: 'GG', no: 'NG', odd: 'Odd', even: 'Even'};
+function pl(p) {
+  if (!p.includes('|')) return NAMES[p] || p;
+  const [m, a, b] = p.split('|');
+  const lab = ['ou','gl','ou1h','gl1h'].includes(m) ? `${a === 'over' ? 'Over' : 'Under'} ${b}` : ['ah','ah1h'].includes(m) ? `${TR[a]} (${b > 0 ? '+' : ''}${b})`
+    : m === 'htft' ? a.split('-').map(x => TR[x]).join('/') : m === 'cs' ? a.replace('-', ':') : (TR[a] || a);
+  return `${MN[m] || m} · ${lab}`;
+}
+const GT = {main: 'Kuu', goals: 'Magoli', halves: 'Vipindi', specials: 'Maalum'};
+const ORDER = ['dnb','dc','ah','ou','gl','btts','oe','htft','fhw','shw','dc1h','ou1h','gl1h','ah1h','oe1h','btts1h','cs'];
+const BTN = (e, p, o, label) => `<button class="odd" data-e="${e.id}" data-p="${p}" data-o="${o}" data-t="${esc(e.home)} vs ${esc(e.away)}"><small>${label}</small><b>${o}</b></button>`;
+const rank = k => /^(over|home)/.test(k) ? 0 : 1;
+function mkt(e, k, m) {
+  const keys = Object.keys(m.o), lines = keys[0].includes('|') && k !== 'htft';
+  if (k === 'cs') keys.sort((a, b) => m.o[a] - m.o[b]);
+  else if (lines) keys.sort((a, b) => Math.abs(parseFloat(a.split('|')[1])) - Math.abs(parseFloat(b.split('|')[1])) || rank(a) - rank(b));
+  return `<div class="meta" style="margin:12px 0 6px">${esc(m.n)}</div><div style="display:grid;gap:6px;grid-template-columns:repeat(${lines ? 2 : 3},1fr)">${keys.map(x => BTN(e, k + '|' + x, m.o[x], esc(pl(k + '|' + x).split(' · ')[1]))).join('')}</div>`;
+}
 const row = (e, live) => {
-  const n = GROUPS.reduce((a, [, ps]) => a + ps.filter(p => e['odds_' + p]).length, 0);
-  const more = GROUPS.map(([t, ps]) => { const h = ps.map(p => BTN(e, p)).join(''); return h ? `<div class="meta" style="margin:10px 0 6px">${t}</div><div class="odds" style="display:grid;grid-template-columns:repeat(${ps.length},1fr)">${h}</div>` : ''; }).join('');
+  const M = e.markets || {}, mw = M.mw?.o;
+  const n = Object.entries(M).reduce((a, [k, m]) => a + (k === 'mw' ? 0 : Object.keys(m.o).length), 0);
+  const more = Object.entries(GT).map(([g, t]) => { const h = ORDER.filter(k => M[k]?.g === g).map(k => mkt(e, k, M[k])).join(''); return h ? `<div style="margin-top:16px;font-weight:800;color:var(--hot)">${t}</div>${h}` : ''; }).join('');
   const when = new Date(e.starts_at).toLocaleString('sw-TZ', {dateStyle: 'medium', timeStyle: 'short'});
   return `<div class="ev"><div class="meta" style="display:flex;justify-content:space-between;gap:8px"><span>${live ? '<span class="live">● LIVE</span> · ' : ''}${esc(e.league)}</span><span>${when}</span></div>
     <div class="mrow"><div class="tm"><div>${esc(e.home)}</div><div>${esc(e.away)}</div></div>
-    ${live ? `<div class="score"><div>${e.home_goals ?? '-'}</div><div>${e.away_goals ?? '-'}</div></div>` : `<div class="odds">${['home','draw','away'].map(p => BTN(e, p)).join('')}</div>`}</div>
+    ${live ? `<div class="score"><div>${e.home_goals ?? '-'}</div><div>${e.away_goals ?? '-'}</div></div>` : `<div class="odds">${mw ? ['home','draw','away'].map(p => BTN(e, 'mw|' + p, mw[p], TR[p])).join('') : ''}</div>`}</div>
     ${live ? '<p class="note" style="margin:6px 0 0">Mechi inaendelea. Dau limefungwa.</p>' : (more ? `<details><summary>+${n} machaguo</summary>${more}</details>` : '')}</div>`;
 };
 async function loadEvents() {
@@ -246,7 +265,7 @@ function paint() {
   $('#slip').style.display = n ? 'block' : 'none'; document.body.classList.toggle('hasSlip', n > 0);
   $('#slipTitle').textContent = n > 1 ? `Mkeka (mechi ${n})` : 'Dau la mechi moja';
   $('#placeBtn').textContent = n > 1 ? 'Weka mkeka' : 'Weka dau';
-  $('#slipList').innerHTML = picks.map(x => `<div class="row"><span>${esc(x.t)}<div class="meta">${NAMES[x.p]} @ ${x.o}</div></span><a href="#" data-rm="${x.e}" style="color:var(--mu);padding:0 6px">✕</a></div>`).join('');
+  $('#slipList').innerHTML = picks.map(x => `<div class="row"><span>${esc(x.t)}<div class="meta">${pl(x.p)} @ ${x.o}</div></span><a href="#" data-rm="${x.e}" style="color:var(--mu);padding:0 6px">✕</a></div>`).join('');
   $$('[data-rm]').forEach(a => a.onclick = ev => { ev.preventDefault(); picks = picks.filter(x => x.e !== +a.dataset.rm); paint(); });
   calc();
 }
@@ -265,11 +284,11 @@ $('#placeBtn').onclick = async () => {
 async function loadBets() {
   const [a, b] = await Promise.all([
     sb.from('bets').select('*, events(home, away)').order('created_at', {ascending: false}).limit(50),
-    sb.from('accas').select('*, acca_legs(pick, odds, status, events(home, away))').order('created_at', {ascending: false}).limit(50)]);
-  const L = {pending: 'Inasubiri', lost: 'Umepoteza'};
+    sb.from('accas').select('*, acca_legs(pick, odds, status, mult, events(home, away))').order('created_at', {ascending: false}).limit(50)]);
+  const L = {pending: 'Inasubiri', lost: 'Umepoteza', void: 'Imerudishwa', partial: 'Imerudishwa nusu'};
   const items = [
-    ...(a.data || []).map(x => ({t: x.created_at, h: `<div class="row"><div>${esc(x.events.home)} vs ${esc(x.events.away)}<div class="meta">${NAMES[x.pick]} @ ${x.odds} · TZS ${fmt(x.stake)}</div></div><div class="${x.status}">${x.status === 'won' ? 'Umeshinda ' + fmt(x.payout) : L[x.status]}</div></div>`})),
-    ...(b.data || []).map(k => ({t: k.created_at, h: `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Mkeka (mechi ${k.acca_legs.length})</b><span class="${k.status}">${k.status === 'won' ? 'Umeshinda ' + fmt(k.payout) : L[k.status]}</span></div><div class="meta">Odds ${k.total_odds} · Dau TZS ${fmt(k.stake)}</div>${k.acca_legs.map(l => `<div class="meta">${esc(l.events.home)} vs ${esc(l.events.away)}: ${NAMES[l.pick]} @ ${l.odds} <span class="${l.status}">${{pending: '•', won: '✓', lost: '✗'}[l.status]}</span></div>`).join('')}</div>`}))
+    ...(a.data || []).map(x => ({t: x.created_at, h: `<div class="row"><div>${esc(x.events.home)} vs ${esc(x.events.away)}<div class="meta">${pl(x.pick)} @ ${x.odds} · TZS ${fmt(x.stake)}</div></div><div class="${x.status}">${x.status === 'won' ? 'Umeshinda ' + fmt(x.payout) : L[x.status]}</div></div>`})),
+    ...(b.data || []).map(k => ({t: k.created_at, h: `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><b>Mkeka (mechi ${k.acca_legs.length})</b><span class="${k.status}">${k.status === 'won' ? 'Umeshinda ' + fmt(k.payout) : L[k.status]}</span></div><div class="meta">Odds ${k.total_odds} · Dau TZS ${fmt(k.stake)}</div>${k.acca_legs.map(l => `<div class="meta">${esc(l.events.home)} vs ${esc(l.events.away)}: ${pl(l.pick)} @ ${l.odds} <span class="${l.status === 'pending' ? 'pending' : l.mult > 1 ? 'won' : l.mult == 0 ? 'lost' : 'pending'}">${l.status === 'pending' ? '•' : l.mult > 1 ? '✓' : l.mult == 0 ? '✗' : '↺'}</span></div>`).join('')}</div>`}))
   ].sort((x, y) => new Date(y.t) - new Date(x.t));
   $('#mybets').innerHTML = items.map(i => i.h).join('') || '<p class="note">Bado hujaweka dau.</p>';
 }
@@ -284,11 +303,14 @@ $('#wd').onclick = async () => { if (await rpc('demo_withdraw', {p_amount: +$('#
 // ---- admin
 async function loadAdmin() {
   const {data} = await sb.from('events').select('*').eq('status', 'open').order('starts_at');
-  $('#openEvs').innerHTML = data?.map(e => `<div class="ev"><div class="teams">${esc(e.home)} vs ${esc(e.away)}</div><div class="grid2" style="grid-template-columns:1fr 1fr 1fr"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.home)}" aria-label="Magoli ${esc(e.home)}" id="hg${e.id}"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.away)}" aria-label="Magoli ${esc(e.away)}" id="ag${e.id}"><button class="btn" data-s="${e.id}">Maliza</button></div></div>`).join('') || '<p class="note">Hakuna mechi wazi.</p>';
+  $('#openEvs').innerHTML = data?.map(e => `<div class="ev"><div class="teams">${esc(e.home)} vs ${esc(e.away)}</div>
+    <div class="meta">Magoli ya mwisho (dakika 90)</div><div class="grid2"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.home)}" aria-label="Magoli ya mwisho ${esc(e.home)}" id="hg${e.id}"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.away)}" aria-label="Magoli ya mwisho ${esc(e.away)}" id="ag${e.id}"></div>
+    <div class="meta">Magoli ya kipindi cha kwanza</div><div class="grid2"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.home)}" aria-label="Kipindi 1 ${esc(e.home)}" id="hh${e.id}"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.away)}" aria-label="Kipindi 1 ${esc(e.away)}" id="ha${e.id}"></div>
+    <button class="btn" data-s="${e.id}">Maliza mechi</button></div>`).join('') || '<p class="note">Hakuna mechi wazi.</p>';
   $$('[data-s]').forEach(b => b.onclick = async () => {
-    const hg = $('#hg' + b.dataset.s).value, ag = $('#ag' + b.dataset.s).value;
-    if (hg === '' || ag === '') return toast('Weka magoli ya timu zote mbili');
-    if (confirm(`Maliza mechi kwa ${hg} - ${ag}? Haibadilishwi baadaye.`) && await rpc('admin_settle', {p_event: +b.dataset.s, p_home: +hg, p_away: +ag})) { toast('Imemalizwa'); loadAdmin(); }
+    const id = b.dataset.s, v = x => $('#' + x + id).value;
+    if (['hg','ag','hh','ha'].some(x => v(x) === '')) return toast('Jaza magoli yote manne');
+    if (confirm(`Maliza mechi: ${v('hg')}-${v('ag')} (kipindi 1: ${v('hh')}-${v('ha')})? Haibadilishwi baadaye.`) && await rpc('admin_settle', {p_event: +id, p_home: +v('hg'), p_away: +v('ag'), p_hh: +v('hh'), p_ha: +v('ha')})) { toast('Imemalizwa'); loadAdmin(); }
   });
   const {data: a} = await sb.from('audit_log').select('*').order('created_at', {ascending: false}).limit(15);
   $('#audit').innerHTML = a?.map(x => `<div class="row"><span>${esc(x.action)}</span><span class="meta">${new Date(x.created_at).toLocaleString('sw-TZ')}</span></div>`).join('') || '';
