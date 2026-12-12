@@ -365,7 +365,7 @@ let VH = {live: [], upcoming: []};
 function renderEvents() {
   const q = ($('#evq').value || '').trim().toLowerCase(), now = new Date(), hit = t => !q || t.toLowerCase().includes(q),
     all = EV.filter(e => hit(e.home + ' ' + e.away + ' ' + e.league)), vf = l => l.filter(m => hit(m.home + ' ' + m.away + ' ' + m.league + ' ' + m.country)),
-    mix = (r, v, rl, vt) => [...r.map(e => ({t: +new Date(e.starts_at), h: row(e, rl)})), ...vf(v).map(m => ({t: +new Date(m.starts_at), h: vrow(m, vt)}))].sort((x, y) => x.t - y.t).map(x => x.h).join('');
+    mix = (r, v, rl, vt) => { const vv = vf(v); return r.map(e => row(e, rl)).join('') + (vv.length ? '<div class="grp">&#9889; Virtual</div>' + vv.map(m => vrow(m, vt)).join('') : ''); };
   $('#events').innerHTML = mix(all.filter(e => new Date(e.starts_at) > now), VH.upcoming, false, 'upcoming') || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
   $('#liveList').innerHTML = mix(all.filter(e => new Date(e.starts_at) <= now), VH.live, true, 'live') || '<p class="note">Hakuna mechi za LIVE kwa sasa.</p>';
   bindOdds(); paint();
