@@ -141,7 +141,7 @@ body.hasSlip main{padding-bottom:150px}
 <section id="v-wallet" class="hide">
   <h2>Akaunti</h2>
   <div class="balcard"><small>Salio lote</small><b id="balBig">TZS 0</b></div>
-  <p class="note">Majaribio: pesa hizi si halisi. Malipo halisi (Abliner) yataongezwa mwisho.</p>
+  <label for="phn">Namba ya simu ya malipo (M-Pesa, Tigo, Airtel, Halotel)</label><input id="phn" type="tel" inputmode="tel" placeholder="07xxxxxxxx" autocomplete="tel">
   <p class="note" id="limNote"></p><label for="amt">Kiasi (TZS)</label><input id="amt" type="number" min="500" inputmode="numeric">
   <div class="grid2"><button class="btn" id="dep">Weka pesa</button><button class="btn alt" id="wd">Toa pesa</button></div>
   <h2 style="margin-top:24px">Miamala</h2><div id="txs"></div>
@@ -536,16 +536,30 @@ async function loadBets() {
   $$('.shr').forEach(b => b.onclick = () => b.dataset.code ? shareCode(b.dataset.code) : toast('Namba haipo'));
 }
 async function loadWallet() {
+  if (!$('#phn').value && profile?.phone) $('#phn').value = profile.phone;
   refreshBal(); loadSettings().then(() => $('#limNote').textContent = `Kuweka: TZS ${fmt(ST.min_deposit)} - ${fmt(ST.max_deposit)}. Kutoa kuanzia TZS ${fmt(ST.min_withdraw)}.`);
   const {data} = await sb.from('transactions').select('*').order('created_at', {ascending: false}).limit(30);
   $('#txs').innerHTML = data?.map(t => `<div class="row"><div>${esc(t.note)}<div class="meta">${new Date(t.created_at).toLocaleString('sw-TZ')}</div></div><b class="${t.amount > 0 ? 'won' : 'lost'}">${fmt(t.amount)}</b></div>`).join('') || '<p class="note">Hakuna miamala.</p>';
 }
-$('#dep').onclick = async () => { const a = +$('#amt').value;
+const normPhone = v => { let d = String(v).replace(/\D/g, ''); if (d.startsWith('0')) d = '255' + d.slice(1); return /^255[67]\d{8}$/.test(d) ? d : null; };
+let pollT;
+function pollBal() { clearInterval(pollT); let n = 0; pollT = setInterval(() => { if ($('#v-wallet').classList.contains('hide') || ++n > 36) return clearInterval(pollT); loadWallet(); }, 5000); }
+async function payCall(fn, a, okMsg) {
+  const ph = normPhone($('#phn').value); if (!ph) return toast('Namba ya simu si sahihi (mfano 07xxxxxxxx)');
+  if (!(a > 0)) return toast('Weka kiasi');
+  const bt = [$('#dep'), $('#wd')]; bt.forEach(b => b.disabled = true);
+  try {
+    const {data, error} = await sb.functions.invoke(fn, {body: {amount: a, phone: ph}});
+    if (error || !data?.ok) return toast(data?.error || error?.message || 'Imeshindwa. Jaribu tena.');
+    toast(data.message || okMsg); if (data.payment_url) location.href = data.payment_url; pollBal();
+  } finally { bt.forEach(b => b.disabled = false); }
+}
+$('#dep').onclick = () => { const a = +$('#amt').value;
   if (a < ST.min_deposit) return toast(`Kiwango cha chini cha kuweka ni TZS ${fmt(ST.min_deposit)}`); if (a > ST.max_deposit) return toast(`Kiwango cha juu cha kuweka ni TZS ${fmt(ST.max_deposit)}`);
-  if (await rpc('deposit_checked', {p_amount: a})) { toast('Imewekwa'); loadWallet(); } };
-$('#wd').onclick = async () => { const a = +$('#amt').value;
+  payCall('abliner-deposit', a, 'Angalia simu yako, weka PIN kuthibitisha'); };
+$('#wd').onclick = () => { const a = +$('#amt').value;
   if (a < ST.min_withdraw) return toast(`Kiwango cha chini cha kutoa ni TZS ${fmt(ST.min_withdraw)}`);
-  if (await rpc('withdraw_checked', {p_amount: a})) { toast('Imetolewa'); loadWallet(); } };
+  if (confirm(`Toa TZS ${fmt(a)} kwenda ${$('#phn').value}?`)) payCall('abliner-withdraw', a, 'Ombi la kutoa pesa limetumwa'); };
 
 // ---- admin
 let bnAdmin = [];
