@@ -545,19 +545,30 @@ $('#vq').oninput = () => { vLimit = 40; renderVirtual(); };
 // ---- my bets / wallet
 async function loadBets() {
   const [s, a, vb] = await Promise.all([
-    sb.from('bets').select('*, events(home, away)').order('created_at', {ascending: false}).limit(50),
-    sb.from('accas').select('*, acca_legs(pick, odds, status, mult, events(home, away))').order('created_at', {ascending: false}).limit(50),
-    sb.from('vbets').select('*, vlegs(pick, odds, status, vmatches(home, away))').order('created_at', {ascending: false}).limit(50)]);
+    sb.from('bets').select('*, events(home, away, starts_at, home_goals, away_goals)').order('created_at', {ascending: false}).limit(50),
+    sb.from('accas').select('*, acca_legs(pick, odds, status, mult, events(home, away, starts_at, home_goals, away_goals))').order('created_at', {ascending: false}).limit(50),
+    sb.from('vbets').select('*, vlegs(match_id, pick, odds, status, vmatches(home, away, starts_at))').order('created_at', {ascending: false}).limit(50)]);
+  const ids = [...new Set((vb.data || []).flatMap(k => k.vlegs.map(l => l.match_id)).filter(Boolean))]; let VS = {};
+  if (ids.length) { const r = await sb.rpc('v_my_scores', {p_ids: ids.slice(0, 100)}); VS = r.data || {}; }
+  const regInfo = (ev, st) => { if (!ev || !ev.starts_at || new Date(ev.starts_at) > new Date()) return ev?.starts_at ? `<small>Inaanza ${new Date(ev.starts_at).toLocaleString('sw-TZ', {dateStyle: 'short', timeStyle: 'short'})}</small>` : '';
+    const sc = ev.home_goals != null && ev.away_goals != null ? `${ev.home_goals}-${ev.away_goals}` : '-';
+    return st === 'pending' ? `<small class="live">● INAENDELEA · ${sc}</small>` : `<small>Matokeo ${sc}</small>`; };
+  const vInfo = l => { const v = VS[l.match_id], m = l.vmatches;
+    if (!v) return `<small>Inaanza ${new Date(m.starts_at).toLocaleTimeString('sw-TZ', {hour: '2-digit', minute: '2-digit'})}</small>`;
+    const gl = v.goals.map(g => `⚽ ${gmLabel(g.m)} ${esc(g.t === 'h' ? m.home : m.away)}`).join(' · ');
+    return (v.done ? `<small>Mwisho ${v.hg}-${v.ag}</small>` : `<small class="live">● LIVE ${gmLabel(v.gm)} · ${v.hg}-${v.ag}</small>`) + (gl ? `<small>${gl}</small>` : ''); };
   const L = {pending: 'Inasubiri', lost: 'Umepoteza', void: 'Imerudishwa', partial: 'Imerudishwa nusu'}, sym = {pending: '•', won: '✓', lost: '✗', void: '↺', partial: '↺'};
   const stt = x => x.status === 'won' ? 'Umeshinda ' + fmt(x.payout) : L[x.status];
   const card = (x, legs, title) => ({t: x.created_at, h: `<div class="bt"><div class="bt-h"><b>${title} #${esc(x.code || x.id)}</b><span class="${x.status}">${stt(x)}</span></div>${legs}<div class="bt-f"><span class="meta">Odds ${x.total_odds ?? x.odds} · Dau TZS ${fmt(x.stake)}</span><button class="shr" data-code="${esc(x.code || '')}">Shiriki</button></div></div>`});
-  const lg = (ev, pick, odds, mark, cls) => `<div class="lg"><span>${esc(ev.home)} - ${esc(ev.away)}<small>${esc(pl(pick))}</small></span><span>@${odds} <span class="${cls}">${mark}</span></span></div>`;
+  const lg = (ev, pick, odds, mark, cls, info = '') => `<div class="lg"><span>${esc(ev.home)} - ${esc(ev.away)}<small>${esc(pl(pick))}</small>${info}</span><span>@${odds} <span class="${cls}">${mark}</span></span></div>`;
   const items = [
-    ...(s.data || []).map(x => card(x, lg(x.events, x.pick, x.odds, sym[x.status], x.status), 'Dau')),
-    ...(a.data || []).map(k => card(k, k.acca_legs.map(l => lg(l.events, l.pick, l.odds, l.status === 'pending' ? '•' : l.mult > 1 ? '✓' : l.mult == 0 ? '✗' : '↺', l.status === 'pending' ? 'pending' : l.mult > 1 ? 'won' : l.mult == 0 ? 'lost' : 'pending')).join(''), `Mkeka (mechi ${k.acca_legs.length})`)),
-    ...(vb.data || []).map(k => card(k, k.vlegs.map(l => lg(l.vmatches, l.pick, l.odds, sym[l.status] || '•', l.status)).join(''), `Virtual (mechi ${k.vlegs.length})`))
+    ...(s.data || []).map(x => card(x, lg(x.events, x.pick, x.odds, sym[x.status], x.status, regInfo(x.events, x.status)), 'Dau')),
+    ...(a.data || []).map(k => card(k, k.acca_legs.map(l => lg(l.events, l.pick, l.odds, l.status === 'pending' ? '•' : l.mult > 1 ? '✓' : l.mult == 0 ? '✗' : '↺', l.status === 'pending' ? 'pending' : l.mult > 1 ? 'won' : l.mult == 0 ? 'lost' : 'pending', regInfo(l.events, l.status))).join(''), `Mkeka (mechi ${k.acca_legs.length})`)),
+    ...(vb.data || []).map(k => card(k, k.vlegs.map(l => lg(l.vmatches, l.pick, l.odds, sym[l.status] || '•', l.status, vInfo(l))).join(''), `Virtual (mechi ${k.vlegs.length})`))
   ].sort((x, y) => new Date(y.t) - new Date(x.t));
   $('#mybets').innerHTML = items.map(i => i.h).join('') || '<p class="note">Bado hujaweka dau.</p>';
+  clearInterval(vTimer);
+  if ([...(s.data || []), ...(a.data || []), ...(vb.data || [])].some(x => x.status === 'pending')) vTimer = setInterval(() => { if (!$('#v-bets').classList.contains('hide')) loadBets(); }, 10000);
   $$('.shr').forEach(b => b.onclick = () => b.dataset.code ? shareCode(b.dataset.code) : toast('Namba haipo'));
 }
 async function loadWallet() {
