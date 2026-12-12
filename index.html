@@ -50,6 +50,11 @@ summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
 .balcard{background:#0b0813;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin-bottom:14px}.balcard small{color:var(--mu)}.balcard b{display:block;font-size:30px;color:var(--gold)}
 .disc{color:var(--mu);font-size:12px;border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
 .void,.partial{color:var(--mu)}
+.bn{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:16px;-webkit-overflow-scrolling:touch}
+.bnc{flex:0 0 92%;scroll-snap-align:start;position:relative;overflow:hidden;background-size:cover;background-position:center;min-height:170px;margin:0}.bnc:only-child{flex-basis:100%}
+.bnc b,.bnc p,.bnc .btn{position:relative}.bnc b{display:block;max-width:78%;font-size:22px;line-height:1.2}.bnc p{max-width:75%}
+.bbadge{position:absolute;top:12px;right:12px;z-index:2;background:#fff;color:#15101f;border-radius:999px;padding:5px 12px;font-weight:800;font-size:15px;letter-spacing:-.5px}.bbadge i{color:var(--hot);font-style:normal}
+.bsvg{position:absolute;right:0;bottom:0;width:52%;opacity:.95}
 </style>
 </head>
 <body>
@@ -74,7 +79,7 @@ summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
 
 <!-- MATCHES -->
 <section id="v-matches" class="hide">
-  <div class="promo"><b>Karibu Thrillo</b><p>Chagua mechi, weka dau, shinda.</p><button class="btn" id="goDep" style="width:auto;padding:10px 18px">Weka pesa</button></div>
+  <div class="bn" id="promoList"></div>
   <h2>Mechi za leo</h2><div id="events"></div>
   <p class="disc">18+ Cheza kwa kuwajibika. Kubeti kunaweza kusababisha uraibu na hasara ya kifedha.</p>
 </section>
@@ -96,7 +101,10 @@ summary{cursor:pointer;color:var(--gold);margin-top:12px;font-weight:600}
 
 <!-- ADMIN -->
 <section id="v-admin" class="hide">
-  <h2>Admin</h2>
+  <h2>Mabango ya Nyumbani</h2>
+  <p class="note">Maneno na picha zinazoonekana juu ya ukurasa wa Nyumbani. Washa "Bonasi" ili nembo ya Thrillo ionekane pembeni.</p>
+  <div id="bnList"></div><button class="btn alt" id="bnAdd">+ Ongeza bango</button>
+  <h2 style="margin-top:28px">Ongeza mechi</h2>
   <label for="a-lg">Ligi</label><input id="a-lg" placeholder="Ligi Kuu">
   <div class="grid2"><div><label for="a-h">Nyumbani</label><input id="a-h"></div><div><label for="a-a">Ugenini</label><input id="a-a"></div></div>
   <label for="a-s">Muda wa kuanza</label><input id="a-s" type="datetime-local">
@@ -242,8 +250,17 @@ const row = (e, live) => {
     ${live ? `<div class="score"><div>${e.home_goals ?? '-'}</div><div>${e.away_goals ?? '-'}</div></div>` : `<div class="odds">${mw ? ['home','draw','away'].map(p => BTN(e, 'mw|' + p, mw[p], TR[p])).join('') : ''}</div>`}</div>
     ${live ? '<p class="note" style="margin:6px 0 0">Mechi inaendelea. Dau limefungwa.</p>' : (more ? `<details><summary>+${n} machaguo</summary>${more}</details>` : '')}</div>`;
 };
+const SVG_WIN = `<svg class="bsvg" viewBox="0 0 160 120" aria-hidden="true"><g fill="#ffb800"><path d="M62 30h36v22a18 18 0 0 1-36 0z"/><rect x="74" y="68" width="12" height="14"/><rect x="62" y="82" width="36" height="8" rx="3"/></g><path d="M62 36H50a8 12 0 0 0 12 18M98 36h12a8 12 0 0 1-12 18" fill="none" stroke="#ffb800" stroke-width="4"/><g stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"><circle cx="22" cy="46" r="7" fill="#fff"/><path d="M22 54v22M22 60l-12-16M22 60l12-16M22 76l-8 18M22 76l8 18"/><circle cx="138" cy="46" r="7" fill="#fff"/><path d="M138 54v22M138 60l-12-16M138 60l12-16M138 76l-8 18M138 76l8 18"/></g><g><circle cx="46" cy="18" r="3" fill="#ff3d71"/><circle cx="116" cy="14" r="3" fill="#3ddc97"/><circle cx="84" cy="10" r="3" fill="#fff"/><circle cx="30" cy="100" r="3" fill="#ffb800"/><circle cx="130" cy="104" r="3" fill="#ff3d71"/></g></svg>`;
+function bannerHtml(b) {
+  const bg = b?.image_url ? ` style="background-image:linear-gradient(90deg,rgba(10,6,20,.88),rgba(10,6,20,.2)),url('${esc(b.image_url)}')"` : '';
+  return `<div class="promo bnc"${bg}>${b?.bonus ? '<div class="bbadge">Thrill<i>o</i></div>' : ''}${b?.image_url ? '' : SVG_WIN}<b>${esc(b ? b.title : 'Karibu Thrillo')}</b><p>${esc(b ? b.body : 'Chagua mechi, weka dau, shinda.')}</p><button class="btn goDep" style="width:auto;padding:10px 18px">Weka pesa</button></div>`;
+}
+async function loadBanners() {
+  const {data} = await sb.from('banners').select('*').eq('active', true).order('sort');
+  $('#promoList').innerHTML = (data?.length ? data : [null]).map(bannerHtml).join('');
+}
 async function loadEvents() {
-  refreshBal();
+  refreshBal(); loadBanners();
   const {data} = await sb.from('events').select('*').eq('status', 'open').gt('starts_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('starts_at');
   const now = new Date(), all = data || [], liveEv = all.filter(e => new Date(e.starts_at) <= now), upEv = all.filter(e => new Date(e.starts_at) > now);
   $('#events').innerHTML = upEv.map(e => row(e, false)).join('') || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
@@ -301,7 +318,47 @@ $('#dep').onclick = async () => { if (await rpc('demo_deposit', {p_amount: +$('#
 $('#wd').onclick = async () => { if (await rpc('demo_withdraw', {p_amount: +$('#amt').value})) { toast('Imetolewa'); loadWallet(); } };
 
 // ---- admin
+let bnAdmin = [];
+async function shrink(file) {
+  const img = await createImageBitmap(file), k = Math.min(1, 1200 / img.width), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+}
+async function loadBannersAdmin() { const {data} = await sb.from('banners').select('*').order('sort'); bnAdmin = data || []; renderBnAdmin(); }
+function renderBnAdmin() {
+  $('#bnList').innerHTML = bnAdmin.map((b, i) => `<div class="ev" data-i="${i}">
+    <label>Kichwa (mfano: Weka 1,000 upate bonasi TZS 1,300)</label><input maxlength="80" value="${esc(b.title)}" data-f="title">
+    <label>Maelezo</label><input maxlength="200" value="${esc(b.body)}" data-f="body">
+    ${b.image_url ? `<img src="${esc(b.image_url)}" alt="" style="width:100%;border-radius:10px;margin-bottom:8px">` : ''}
+    <label>Picha ya bango (hiari)</label><input type="file" accept="image/*" data-f="file">
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-f="bonus" ${b.bonus ? 'checked' : ''} style="width:auto;margin:0">Bonasi (onyesha nembo ya Thrillo pembeni)</label>
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-f="active" ${b.active ? 'checked' : ''} style="width:auto;margin:0">Linaonekana kwa wateja</label>
+    <label>Mpangilio (namba ndogo inatangulia)</label><input type="number" value="${b.sort ?? 0}" data-f="sort">
+    <div class="grid2"><button class="btn" data-save="${i}">Hifadhi</button><button class="btn alt" data-del="${i}">Futa</button></div></div>`).join('') || '<p class="note">Hakuna mabango. Wateja wanaona bango la kawaida. Bonyeza "+ Ongeza bango".</p>';
+  $$('[data-save]').forEach(btn => btn.onclick = async () => {
+    const i = +btn.dataset.save, card = btn.closest('.ev'), f = n => card.querySelector(`[data-f="${n}"]`), b = bnAdmin[i];
+    btn.disabled = true; let url = b.image_url || null;
+    try {
+      const file = f('file').files[0];
+      if (file) {
+        const blob = await shrink(file), path = 'b' + Date.now() + '.jpg';
+        const {error} = await sb.storage.from('banners').upload(path, blob, {contentType: 'image/jpeg'});
+        if (error) throw error; url = sb.storage.from('banners').getPublicUrl(path).data.publicUrl;
+      }
+      if (await rpc('admin_save_banner', {p_id: b.id, p_title: f('title').value.trim(), p_body: f('body').value.trim(), p_image: url, p_bonus: f('bonus').checked, p_active: f('active').checked, p_sort: +f('sort').value || 0})) { toast('Bango limehifadhiwa'); loadBannersAdmin(); }
+    } catch (e) { toast(e.message || 'Imeshindwa kupakia picha'); }
+    btn.disabled = false;
+  });
+  $$('[data-del]').forEach(btn => btn.onclick = async () => {
+    const b = bnAdmin[+btn.dataset.del];
+    if (!b.id) { bnAdmin.splice(+btn.dataset.del, 1); return renderBnAdmin(); }
+    if (confirm('Futa bango hili?') && await rpc('admin_delete_banner', {p_id: b.id})) { toast('Limefutwa'); loadBannersAdmin(); }
+  });
+}
+$('#bnAdd').onclick = () => { bnAdmin.push({id: null, title: '', body: '', image_url: null, bonus: false, active: true, sort: bnAdmin.length}); renderBnAdmin(); };
 async function loadAdmin() {
+  loadBannersAdmin();
   const {data} = await sb.from('events').select('*').eq('status', 'open').order('starts_at');
   $('#openEvs').innerHTML = data?.map(e => `<div class="ev"><div class="teams">${esc(e.home)} vs ${esc(e.away)}</div>
     <div class="meta">Magoli ya mwisho (dakika 90)</div><div class="grid2"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.home)}" aria-label="Magoli ya mwisho ${esc(e.home)}" id="hg${e.id}"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.away)}" aria-label="Magoli ya mwisho ${esc(e.away)}" id="ag${e.id}"></div>
@@ -320,7 +377,7 @@ $('#addEv').onclick = async () => {
   if (await rpc('admin_add_event', {p_league: f('a-lg'), p_home: f('a-h'), p_away: f('a-a'), p_start: new Date(f('a-s')).toISOString(), p_h: +f('o-h'), p_d: +f('o-d'), p_a: +f('o-a'),
     p_o15: v('o-o15'), p_u15: v('o-u15'), p_o25: v('o-o25'), p_u25: v('o-u25'), p_gg: v('o-gg'), p_ng: v('o-ng')})) { toast('Mechi imeongezwa'); loadAdmin(); }
 };
-$('#plus').onclick = () => show('wallet'); $('#goDep').onclick = () => show('wallet');
+$('#plus').onclick = () => show('wallet'); $('#promoList').onclick = e => { if (e.target.closest('.goDep')) show('wallet'); };
 boot();
 </script>
 </body>
