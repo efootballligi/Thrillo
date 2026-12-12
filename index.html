@@ -97,6 +97,18 @@ body.hasSlip main{padding-bottom:150px}
 .vgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.stat small{display:block;color:var(--mu);font-size:12px}.stat b{font-size:20px;color:var(--gold)}
 .chk{display:flex;align-items:center;gap:8px;color:var(--tx)}.chk input{width:auto;margin:0}
+
+nav{height:66px;padding:0 4px env(safe-area-inset-bottom);background:linear-gradient(180deg,#241b3a,#150f24);border-top:1px solid #3d2f63;box-shadow:0 -8px 24px rgba(0,0,0,.45)}
+nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 0;font-size:11px;font-weight:700;letter-spacing:.2px;white-space:nowrap;color:#8d82ad;transition:color .15s,transform .15s}
+nav button svg{width:25px;height:25px;transition:transform .2s}
+nav button.on{color:#fff}
+nav button.on svg{color:var(--hot);transform:translateY(-2px) scale(1.12);filter:drop-shadow(0 0 7px rgba(255,61,113,.75))}
+nav button.on::before{content:'';position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 4px 4px;background:var(--hot);box-shadow:0 0 10px var(--hot)}
+nav button:active svg{transform:scale(.9)}
+nav .nlive svg{color:#ff6b8f}
+nav .nlive::after{content:'';position:absolute;top:9px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:var(--hot);animation:pulse 1.2s infinite}
+.slipbar,.slip{bottom:66px}
+body{padding-bottom:100px}
 </style>
 </head>
 <body>
@@ -217,9 +229,12 @@ body.hasSlip main{padding-bottom:150px}
 </div>
 
 <nav id="nav" class="hide">
-  <button data-v="matches" class="on">Nyumbani</button><button data-v="live">Live</button><button data-v="virtual">Virtual</button>
-  <button data-v="bets">Dau zangu</button><button data-v="wallet">Akaunti</button>
-  <button data-v="admin" class="hide" id="adminTab">Admin</button>
+  <button data-v="matches" class="on"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg><span>Nyumbani</span></button>
+  <button data-v="live" class="nlive"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span>Live</span></button>
+  <button data-v="virtual"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 8 3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3v5M20.5 9.3 15.4 10.5M17.3 19.3l-3.2-4.8M6.7 19.3l3.2-4.8M3.5 9.3l5.1 1.2"/></svg><span>Virtual</span></button>
+  <button data-v="bets"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.5"/><path d="m8 12 1.5 1.5L12 10.5"/></svg><span>Dau zangu</span></button>
+  <button data-v="wallet"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="3.5" y="8" width="17" height="11" rx="2.5"/><path d="M16 13.5h2.5"/></svg><span>Akaunti</span></button>
+  <button data-v="admin" class="hide" id="adminTab"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9.5 12 1.8 1.8 3.2-3.6"/></svg><span>Admin</span></button>
 </nav>
 
 <div id="err" role="alert" style="display:none;position:fixed;left:8px;right:8px;bottom:60px;z-index:20;background:#ff3d71;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;word-break:break-word"></div>
