@@ -82,6 +82,21 @@ details .odd{display:flex;justify-content:space-between;align-items:center;gap:6
 .lg{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line);margin-top:6px}.lg small{display:block;color:var(--mu)}
 .bt-f{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.shr{background:none;border:1px solid var(--hot);color:var(--hot);border-radius:8px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
 body.hasSlip main{padding-bottom:150px}
+
+.grp{margin:14px 0 6px;font-weight:800;font-size:13px;letter-spacing:.5px;color:var(--hot);text-transform:uppercase}
+.sw{display:flex;align-items:center;gap:10px;color:var(--tx);font-size:14px;margin-bottom:10px}
+.sw input{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:13px;background:var(--line);position:relative;margin:0;padding:0;flex:none;cursor:pointer}
+.sw input::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked{background:var(--ok)}.sw input:checked::after{left:23px}
+.warn{background:#4a3318;color:#ffd9a0;border-radius:10px;padding:12px;margin:10px 0;font-size:14px}
+.bonusnote{background:#12303a;color:#bdeeff;padding:10px 16px;font-size:14px}
+.stools{display:flex;justify-content:space-between;padding:8px 16px;font-size:14px}.stools a{color:var(--gold)}
+.tabs{display:flex;gap:6px;margin:6px 0 10px}.tabs button{flex:1;padding:9px 0;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mu);font:inherit;font-weight:600;cursor:pointer}.tabs button.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.cchips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:4px}.cchips button{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}.cchips button.on{border-color:var(--gold);color:var(--gold)}
+.gl{font-size:13px;color:var(--mu);margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.vgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.stat small{display:block;color:var(--mu);font-size:12px}.stat b{font-size:20px;color:var(--gold)}
+.chk{display:flex;align-items:center;gap:8px;color:var(--tx)}.chk input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -108,10 +123,16 @@ body.hasSlip main{padding-bottom:150px}
 <section id="v-matches" class="hide">
   <div class="bn" id="promoList"></div>
   <div class="loadc"><input id="codeIn" placeholder="Namba ya mkeka (mfano K7M2QA)" maxlength="8" autocapitalize="characters" aria-label="Namba ya mkeka"><button class="btn alt" id="codeGo" style="width:auto;padding:10px 16px">Pakia</button></div>
-  <h2>Mechi za leo</h2><div class="colh"><span>1</span><span>X</span><span>2</span></div><div id="events"></div>
+  <input id="evq" placeholder="Tafuta timu au ligi..." aria-label="Tafuta mechi"><h2>Mechi za leo</h2><div class="colh"><span>1</span><span>X</span><span>2</span></div><div id="events"></div>
   <p class="disc">18+ Cheza kwa kuwajibika. Kubeti kunaweza kusababisha uraibu na hasara ya kifedha.</p>
 </section>
 <section id="v-live" class="hide"><h2>LIVE</h2><div id="liveList"></div></section>
+<section id="v-virtual" class="hide"><h2>Virtual &#9917;</h2>
+  <p class="note">Mechi 200 kila siku, zinajiendesha zenyewe. Matokeo yamewekwa kabla na hayabadilishwi.</p>
+  <input id="vq" placeholder="Tafuta nchi, timu au ligi..." aria-label="Tafuta Virtual">
+  <div class="cchips" id="vcountry"></div>
+  <div class="tabs" id="vtabs"><button data-t="live" class="on">LIVE</button><button data-t="upcoming">Zijazo</button><button data-t="done">Matokeo</button></div>
+  <div id="vlist"></div></section>
 
 <!-- MY BETS -->
 <section id="v-bets" class="hide"><h2>Dau zangu</h2><div id="mybets"></div></section>
@@ -121,7 +142,7 @@ body.hasSlip main{padding-bottom:150px}
   <h2>Akaunti</h2>
   <div class="balcard"><small>Salio lote</small><b id="balBig">TZS 0</b></div>
   <p class="note">Majaribio: pesa hizi si halisi. Malipo halisi (Abliner) yataongezwa mwisho.</p>
-  <label for="amt">Kiasi (TZS)</label><input id="amt" type="number" min="500" inputmode="numeric">
+  <p class="note" id="limNote"></p><label for="amt">Kiasi (TZS)</label><input id="amt" type="number" min="500" inputmode="numeric">
   <div class="grid2"><button class="btn" id="dep">Weka pesa</button><button class="btn alt" id="wd">Toa pesa</button></div>
   <h2 style="margin-top:24px">Miamala</h2><div id="txs"></div>
   <button class="btn alt" id="out" style="margin-top:20px">Toka</button>
@@ -129,7 +150,13 @@ body.hasSlip main{padding-bottom:150px}
 
 <!-- ADMIN -->
 <section id="v-admin" class="hide">
-  <h2>Mabango ya Nyumbani</h2>
+  <h2>Muhtasari wa leo</h2>
+  <div class="grid2" id="stats"></div>
+  <h2 style="margin-top:28px">Mipangilio ya mfumo</h2>
+  <div id="setBox"></div><button class="btn" id="setSave">Hifadhi mipangilio</button>
+  <h2 style="margin-top:28px">Wachezaji</h2>
+  <input id="pq" placeholder="Tafuta jina, email au simu" aria-label="Tafuta mchezaji"><div id="plist"></div>
+  <h2 style="margin-top:28px">Mabango ya Nyumbani</h2>
   <p class="note">Maneno na picha zinazoonekana juu ya ukurasa wa Nyumbani. Washa "Bonasi" ili nembo ya Thrillo ionekane pembeni.</p>
   <div id="bnList"></div><button class="btn alt" id="bnAdd">+ Ongeza bango</button>
   <h2 style="margin-top:28px">Ongeza mechi</h2>
@@ -162,12 +189,20 @@ body.hasSlip main{padding-bottom:150px}
   <div class="sh-box">
     <div class="sh-head"><b id="slipTitle">Mkeka</b><span><a href="#" id="slipX">Futa yote</a><button id="shClose" aria-label="Funga">✕</button></span></div>
     <div id="slipBody">
+      <div id="bonusNote" class="bonusnote hide"></div>
+      <div class="stools"><a href="#" id="saveSlip">&#8644; Namba ya kuhifadhi</a><a href="#" id="slipX2">Futa Mkeka</a></div>
       <div id="slipList" class="sh-list"></div>
       <div class="sh-foot">
-        <div class="row" style="padding-top:0"><span>Jumla ya odds</span><b id="totOdds">0</b></div>
-        <label for="stake" style="margin-top:8px">Dau (TZS, kuanzia 500)</label><input id="stake" type="number" min="500" inputmode="numeric">
+        <label class="sw"><input type="checkbox" id="acceptOdds" checked>Kubali mabadiliko ya odds</label>
+        <input id="stake" type="number" min="500" inputmode="numeric" placeholder="Weka dau (TZS)" aria-label="Dau" style="margin-bottom:4px">
+        <div class="note" id="minNote" style="margin-bottom:8px"></div>
         <div class="chips"><button data-add="500">+500</button><button data-add="1000">+1,000</button><button data-add="5000">+5,000</button><button data-add="10000">+10,000</button></div>
-        <div class="row" style="border:0;padding-top:0"><span>Unaweza kushinda</span><b id="win" style="color:var(--ok)">0</b></div>
+        <div class="row" style="padding:6px 0;border:0"><span>Odds:</span><b id="totOdds">0</b></div>
+        <div class="row" style="padding:6px 0;border:0"><span>Ushindi Tarajiwa:</span><span id="vProfit">TZS 0</span></div>
+        <div class="row" id="rBonus" style="padding:6px 0;border:0"><span id="lBonus">Bonasi ya Ushindi:</span><span id="vBonus">TZS 0</span></div>
+        <div class="row" id="rTax" style="padding:6px 0;border:0"><span id="lTax">Kodi ya Zuio:</span><span id="vTax">TZS 0</span></div>
+        <div class="row" style="padding:6px 0;border:0"><b>Malipo:</b><b id="win" style="color:var(--ok)">TZS 0</b></div>
+        <div id="oddsWarn" class="warn hide">Odds au upatikanaji umebadilika hivi karibuni</div>
         <button class="btn" id="placeBtn">Weka dau</button>
       </div>
     </div>
@@ -182,7 +217,7 @@ body.hasSlip main{padding-bottom:150px}
 </div>
 
 <nav id="nav" class="hide">
-  <button data-v="matches" class="on">Nyumbani</button><button data-v="live">Live</button>
+  <button data-v="matches" class="on">Nyumbani</button><button data-v="live">Live</button><button data-v="virtual">Virtual</button>
   <button data-v="bets">Dau zangu</button><button data-v="wallet">Akaunti</button>
   <button data-v="admin" class="hide" id="adminTab">Admin</button>
 </nav>
@@ -202,7 +237,9 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const fmt = n => Number(n).toLocaleString('en-US', {maximumFractionDigits: 2});
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user = null, profile = null, slip = null, signup = false, taps = 0, tapTimer;
-const NAMES0 = {}; const NAMES = {home: '1', draw: 'X', away: '2', '1x': '1X', '12': '12', x2: 'X2', o15: 'Over 1.5', u15: 'Under 1.5', o25: 'Over 2.5', u25: 'Under 2.5', gg: 'GG', ng: 'NG'};
+let ST = {min_deposit: 1000, max_deposit: 5000000, min_bet: 500, min_withdraw: 5000, tax_pct: 15, bonus_pct: 3, bonus_min_legs: 3}, vTimer;
+async function loadSettings() { const {data} = await sb.from('settings').select('key,val'); (data || []).forEach(r => ST[r.key] = +r.val); calc(); }
+const NAMES0 = {}; const NAMES = {home: '1', draw: 'X', away: '2', '1x': '1X', '12': '12', x2: 'X2', o15: 'Over 1.5', u15: 'Under 1.5', o25: 'Over 2.5', u25: 'Under 2.5', gg: 'GG', ng: 'NG', o35: 'Over 3.5', u35: 'Under 3.5'};
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 3000); }
 async function rpc(fn, args) { const {error} = await sb.rpc(fn, args); if (error) { toast(error.message); return false; } return true; }
@@ -242,10 +279,11 @@ $('#logo').onclick = () => {
 
 // ---- navigation
 function show(v) {
-  ['matches','live','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.toggle('hide', x !== v));
+  clearInterval(vTimer);
+  ['matches','live','virtual','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.toggle('hide', x !== v));
   $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'admin') $('#adminTab').classList.remove('hide');
-  ({matches: loadEvents, live: loadEvents, bets: loadBets, wallet: loadWallet, admin: loadAdmin})[v]();
+  ({matches: loadEvents, live: loadEvents, virtual: loadVirtual, bets: loadBets, wallet: loadWallet, admin: loadAdmin})[v]();
 }
 $$('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
 
@@ -257,7 +295,7 @@ async function render() { try { await render2(); } catch (e) { showErr('render: 
 async function render2() {
   const on = !!user;
   $('#auth').classList.toggle('hide', on); $('#nav').classList.toggle('hide', !on); $('#bal').classList.toggle('hide', !on);
-  if (!on) { profile = null; ['matches','live','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.add('hide')); $('#slipBar').classList.add('hide'); return; }
+  if (!on) { profile = null; clearInterval(vTimer); ['matches','live','virtual','bets','wallet','admin'].forEach(x => $('#v-' + x).classList.add('hide')); $('#slipBar').classList.add('hide'); return; }
   ({data: profile} = await sb.from('profiles').select('*').eq('id', user.id).single());
   show('matches');
   if (pendingCode) { const c = pendingCode; pendingCode = null; history.replaceState(null, '', location.pathname); loadCode(c); }
@@ -304,42 +342,79 @@ async function loadBanners() {
   const {data} = await sb.from('banners').select('*').eq('active', true).order('sort');
   $('#promoList').innerHTML = (data?.length ? data : [null]).map(bannerHtml).join('');
 }
+let EV = [];
+const ek = b => isNaN(+b.dataset.e) ? b.dataset.e : +b.dataset.e;
+function groupByLeague(list, live) { const g = {}; list.forEach(e => (g[e.league] ||= []).push(e)); return Object.entries(g).map(([l, a]) => `<div class="grp">${esc(l)}</div>` + a.map(e => row(e, live)).join('')).join(''); }
+function renderEvents() {
+  const q = ($('#evq').value || '').trim().toLowerCase(), now = new Date(), all = EV.filter(e => !q || (e.home + ' ' + e.away + ' ' + e.league).toLowerCase().includes(q)),
+    liveEv = all.filter(e => new Date(e.starts_at) <= now), upEv = all.filter(e => new Date(e.starts_at) > now);
+  $('#events').innerHTML = groupByLeague(upEv, false) || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
+  $('#liveList').innerHTML = groupByLeague(liveEv, true) || '<p class="note">Hakuna mechi za LIVE kwa sasa.</p>';
+  bindOdds(); paint();
+}
 async function loadEvents() {
-  refreshBal(); loadBanners();
+  refreshBal(); loadBanners(); loadSettings();
   const {data} = await sb.from('events').select('*').eq('status', 'open').gt('starts_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('starts_at');
-  const now = new Date(), all = data || [], liveEv = all.filter(e => new Date(e.starts_at) <= now), upEv = all.filter(e => new Date(e.starts_at) > now);
-  $('#events').innerHTML = upEv.map(e => row(e, false)).join('') || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
-  $('#liveList').innerHTML = liveEv.map(e => row(e, true)).join('') || '<p class="note">Hakuna mechi za LIVE kwa sasa.</p>';
+  EV = data || []; renderEvents();
+}
+$('#evq').oninput = renderEvents;
+function bindOdds() {
   $$('.odd').forEach(b => b.onclick = () => {
-    const e = +b.dataset.e, p = b.dataset.p, i = picks.findIndex(x => x.e === e);
+    const e = ek(b), p = b.dataset.p, v = !!b.dataset.v, i = picks.findIndex(x => x.e === e);
+    if (picks.length && !!picks[0].v !== v) return toast('Huwezi kuchanganya Virtual na mechi za kawaida. Futa mkeka kwanza.');
+    const pk = {e, p, o: +b.dataset.o, t: b.dataset.t, v};
     if (i >= 0 && picks[i].p === p) picks.splice(i, 1);
-    else if (i >= 0) picks[i] = {e, p, o: +b.dataset.o, t: b.dataset.t};
+    else if (i >= 0) picks[i] = pk;
     else if (picks.length >= 20) return toast('Mkeka unaruhusu mechi 20 tu');
-    else picks.push({e, p, o: +b.dataset.o, t: b.dataset.t});
+    else picks.push(pk);
     paint();
   });
-  paint();
 }
 const totOdds = () => Math.min(10000, Math.round(picks.reduce((a, x) => a * x.o, 1) * 100) / 100);
-const openSheet = () => { $('#sheet').classList.remove('hide'); document.body.style.overflow = 'hidden'; };
+const openSheet = () => { $('#sheet').classList.remove('hide'); document.body.style.overflow = 'hidden'; syncOdds().then(paint); };
 const closeSheet = () => { $('#sheet').classList.add('hide'); document.body.style.overflow = ''; $('#doneBox').classList.add('hide'); $('#slipBody').classList.remove('hide'); };
 function paint() {
-  $$('.odd').forEach(b => b.classList.toggle('on', picks.some(x => x.e === +b.dataset.e && x.p === b.dataset.p)));
+  $$('.odd').forEach(b => b.classList.toggle('on', picks.some(x => x.e === ek(b) && x.p === b.dataset.p)));
   const n = picks.length, last = picks[n - 1];
   $('#slipBar').classList.toggle('hide', !n); document.body.classList.toggle('hasSlip', n > 0);
   if (!n && $('#doneBox').classList.contains('hide')) closeSheet();
   $('#sbCount').textContent = n; $('#sbLast').textContent = last ? last.t.replace(' vs ', ' - ') + ' · ' + pl(last.p).split(' · ').pop() : '';
   $('#slipTitle').textContent = n > 1 ? `Mkeka (mechi ${n})` : 'Dau la mechi moja';
-  $('#placeBtn').textContent = n > 1 ? 'Weka mkeka' : 'Weka dau';
-  $('#slipList').innerHTML = picks.map(x => `<div class="pk"><div class="pk-m"><div class="pk-t">${esc(x.t.replace(' vs ', ' - '))}</div><div class="pk-s">${esc(pl(x.p))}</div></div><b class="pk-o">${x.o}</b><button class="pk-x" data-rm="${x.e}" aria-label="Ondoa">✕</button></div>`).join('');
-  $$('[data-rm]').forEach(a => a.onclick = () => { picks = picks.filter(x => x.e !== +a.dataset.rm); paint(); });
+  $('#placeBtn').textContent = oddsChanged ? 'KUBALI MABADILIKO NA WEKA DAU' : (n > 1 ? 'Weka mkeka' : 'Weka dau'); $('#oddsWarn').classList.toggle('hide', !oddsChanged);
+  $('#slipList').innerHTML = picks.map(x => `<div class="pk"><div class="pk-m"><div class="pk-t">${esc(x.t.replace(' vs ', ' - '))}</div><div class="pk-s">${esc(pl(x.p))}</div></div><b class="pk-o">${oddsTag(x)}</b><button class="pk-x" data-rm="${x.e}" aria-label="Ondoa">✕</button></div>`).join('');
+  $$('[data-rm]').forEach(a => a.onclick = () => { picks = picks.filter(x => String(x.e) !== a.dataset.rm); paint(); });
   calc();
 }
-function calc() { const t = picks.length ? totOdds() : 0; $('#totOdds').textContent = t; $('#sbOdds').textContent = t; $('#win').textContent = 'TZS ' + fmt((+$('#stake').value || 0) * t); }
+let oddsChanged = false;
+const oddsTag = x => x.old && x.old !== x.o ? `<s style="color:var(--mu);font-size:12px">${x.old}</s> <span class="${x.o > x.old ? 'won' : 'lost'}">${x.o > x.old ? '&#8599;' : '&#8600;'}</span> ${x.o}` : x.o;
+function payoutOf(s, t, n) {
+  const profit = s * Math.max(t - 1, 0), bonus = n >= ST.bonus_min_legs ? profit * ST.bonus_pct / 100 : 0, tax = (profit + bonus) * ST.tax_pct / 100;
+  return {profit, bonus, tax, net: s ? s + profit + bonus - tax : 0};
+}
+function calc() {
+  const n = picks.length, t = n ? totOdds() : 0, s = +$('#stake').value || 0, r = payoutOf(s, t, n);
+  const oldT = n ? Math.min(10000, Math.round(picks.reduce((a, x) => a * (x.old || x.o), 1) * 100) / 100) : 0;
+  $('#totOdds').innerHTML = oldT !== t ? `<s style="color:var(--mu);font-size:13px">${oldT}</s> <span class="${t > oldT ? 'won' : 'lost'}">${t > oldT ? '&#8599;' : '&#8600;'}</span> ${t}` : t;
+  $('#sbOdds').textContent = t;
+  const m = v => 'TZS ' + fmt(Math.round(v * 100) / 100), showB = ST.bonus_pct > 0 && n >= ST.bonus_min_legs;
+  $('#vProfit').textContent = m(r.profit);
+  $('#rBonus').classList.toggle('hide', !showB); $('#lBonus').textContent = `Bonasi ya Ushindi ya ${ST.bonus_pct}%:`; $('#vBonus').textContent = m(r.bonus);
+  $('#rTax').classList.toggle('hide', !(ST.tax_pct > 0)); $('#lTax').textContent = `Kodi ya Zuio ${ST.tax_pct}%:`; $('#vTax').textContent = m(r.tax);
+  $('#win').textContent = m(r.net);
+  $('#minNote').textContent = `Dau/Kiasi cha chini zaidi ni TSH ${fmt(ST.min_bet)}`;
+  const bn = $('#bonusNote');
+  if (n && ST.bonus_pct > 0) { bn.classList.remove('hide'); bn.textContent = showB ? `Hongera! Chaguo hizi hukupa Bonasi ya Ushindi ya ${ST.bonus_pct}%!` : `Ongeza mechi ${ST.bonus_min_legs - n} zaidi upate Bonasi ya Ushindi ya ${ST.bonus_pct}%.`; } else bn.classList.add('hide');
+}
 $('#stake').oninput = calc;
 $$('[data-add]').forEach(b => b.onclick = () => { $('#stake').value = (+$('#stake').value || 0) + +b.dataset.add; calc(); });
 $('#slipOpen').onclick = openSheet; $('#shClose').onclick = closeSheet; $('#shBg').onclick = closeSheet; $('#doneClose').onclick = closeSheet;
-$('#slipX').onclick = e => { e.preventDefault(); picks = []; paint(); };
+$('#slipX').onclick = $('#slipX2').onclick = e => { e.preventDefault(); picks = []; oddsChanged = false; paint(); };
+$('#saveSlip').onclick = async e => {
+  e.preventDefault(); if (!picks.length) return;
+  if (picks.some(x => x.v)) return toast('Mkeka wa Virtual hauhifadhiwi kwa namba');
+  const {data, error} = await sb.rpc('save_slip', {p_picks: picks.map(x => ({e: x.e, p: x.p}))}); if (error) return toast(error.message);
+  toast('Namba ya kuhifadhi: ' + data); shareCode(data);
+};
 let doneCode = '';
 async function shareCode(code) {
   const url = location.origin + location.pathname + '?code=' + code, text = `Mkeka wangu wa Thrillo, namba ${code}. Fungua na uweke dau lako:`;
@@ -347,21 +422,51 @@ async function shareCode(code) {
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Imenakiliwa. Isambaze popote.'); } catch { toast('Namba ya mkeka: ' + code); }
 }
 $('#doneShare').onclick = () => shareCode(doneCode);
+async function syncOdds() {
+  if (!picks.length) return false;
+  let changed = false;
+  const reg = picks.filter(x => !x.v), vir = picks.filter(x => x.v), gone = x => { picks = picks.filter(y => y !== x); changed = true; toast('Mechi moja imeondolewa (imeanza au haipo)'); };
+  const upd = (x, o) => { if (+o !== x.o) { x.old ??= x.o; x.o = +o; changed = true; } };
+  if (reg.length) {
+    const {data} = await sb.from('events').select('id,markets,status,starts_at').in('id', reg.map(x => x.e));
+    for (const x of reg) {
+      const ev = data?.find(d => d.id === x.e), [m, ...rest] = x.p.split('|'), o = ev && ev.status === 'open' && new Date(ev.starts_at) > new Date() ? ev.markets?.[m]?.o?.[rest.join('|')] : null;
+      o ? upd(x, o) : gone(x);
+    }
+  }
+  if (vir.length) {
+    const {data} = await sb.from('vmatches').select('id,odds,starts_at').in('id', vir.map(x => +String(x.e).slice(1)));
+    for (const x of vir) { const ev = data?.find(d => 'v' + d.id === x.e), o = ev && new Date(ev.starts_at) > new Date() ? ev.odds?.[x.p] : null; o ? upd(x, o) : gone(x); }
+  }
+  oddsChanged = changed || picks.some(x => x.old !== undefined && x.old !== x.o);
+  return changed;
+}
 $('#placeBtn').onclick = async () => {
-  const s = +$('#stake').value; if (!picks.length || s < 500) return toast('Dau la chini ni TZS 500');
-  const btn = $('#placeBtn'), n = picks.length, odds = totOdds(); btn.disabled = true;
-  const {data, error} = n === 1 ? await sb.rpc('place_bet', {p_event: picks[0].e, p_pick: picks[0].p, p_stake: s}) : await sb.rpc('place_acca', {p_picks: picks.map(x => ({event: x.e, pick: x.p})), p_stake: s});
-  btn.disabled = false; if (error) return toast(error.message);
-  doneCode = data || ''; picks = []; $('#stake').value = ''; refreshBal();
-  $('#slipBody').classList.add('hide'); $('#doneBox').classList.remove('hide');
-  $('#slipTitle').textContent = n > 1 ? 'Mkeka umewekwa' : 'Dau limewekwa'; $('#doneTitle').textContent = n > 1 ? `Mkeka wa mechi ${n}` : 'Dau la mechi moja';
-  $('#doneCode').textContent = doneCode; $('#doneInfo').textContent = `Odds ${odds} · Dau TZS ${fmt(s)} · Unaweza kushinda TZS ${fmt(s * odds)}`;
-  $('#slipBar').classList.add('hide'); $$('.odd').forEach(x => x.classList.remove('on')); document.body.classList.remove('hasSlip');
+  const s = +$('#stake').value; if (!picks.length || s < ST.min_bet) return toast(`Dau la chini ni TZS ${fmt(ST.min_bet)}`);
+  const btn = $('#placeBtn'); btn.disabled = true;
+  try {
+    const warned = oddsChanged;
+    await syncOdds();
+    if (!picks.length) return paint();
+    if (oddsChanged && !$('#acceptOdds').checked && !warned) { paint(); return toast('Odds zimebadilika. Bonyeza tena kukubali.'); }
+    picks.forEach(x => delete x.old); oddsChanged = false;
+    const n = picks.length, odds = totOdds(), v = !!picks[0].v, net = payoutOf(s, odds, n).net;
+    const {data, error} = v ? await sb.rpc('v_place', {p_picks: picks.map(x => ({match: +String(x.e).slice(1), pick: x.p})), p_stake: s})
+      : n === 1 ? await sb.rpc('place_bet', {p_event: picks[0].e, p_pick: picks[0].p, p_stake: s}) : await sb.rpc('place_acca', {p_picks: picks.map(x => ({event: x.e, pick: x.p})), p_stake: s});
+    if (error) { paint(); return toast(error.message); }
+    doneCode = data || ''; picks = []; $('#stake').value = ''; refreshBal();
+    $('#slipBody').classList.add('hide'); $('#doneBox').classList.remove('hide');
+    $('#slipTitle').textContent = n > 1 ? 'Mkeka umewekwa' : 'Dau limewekwa'; $('#doneTitle').textContent = (v ? 'Virtual: ' : '') + (n > 1 ? `Mkeka wa mechi ${n}` : 'Dau la mechi moja');
+    $('#doneCode').textContent = doneCode; $('#doneInfo').textContent = `Odds ${odds} · Dau TZS ${fmt(s)} · Malipo TZS ${fmt(Math.round(net * 100) / 100)}`;
+    $('#slipBar').classList.add('hide'); $$('.odd').forEach(x => x.classList.remove('on')); document.body.classList.remove('hasSlip');
+  } finally { btn.disabled = false; }
 };
 let pendingCode = (new URLSearchParams(location.search).get('code') || '').toUpperCase() || null;
 async function loadCode(code) {
   code = (code || '').trim().toUpperCase(); if (!code) return toast('Weka namba ya mkeka');
-  const {data, error} = await sb.rpc('load_code', {p_code: code}); if (error) return toast(error.message);
+  let {data, error} = await sb.rpc('load_code', {p_code: code});
+  if (!data?.length) { const sl = await sb.rpc('load_slip', {p_code: code}); if (sl.data?.length) { data = sl.data.map(r => ({event_id: r.e, pick: r.p})); error = null; } }
+  if (error && !data?.length) return toast(error.message);
   if (!data?.length) return toast('Namba hii haipo');
   const {data: evs} = await sb.from('events').select('*').in('id', data.map(r => r.event_id)).eq('status', 'open').gt('starts_at', new Date().toISOString());
   let ok = 0;
@@ -376,29 +481,71 @@ async function loadCode(code) {
 }
 $('#codeGo').onclick = () => loadCode($('#codeIn').value);
 
+// ---- virtual
+let vTab = 'live', vCountry = '', vLimit = 40, vTickAt = 0, VF = {live: [], upcoming: [], done: []};
+const FLAG = {Tanzania: '🇹🇿', Kenya: '🇰🇪', Uingereza: '🇬🇧', Uhispania: '🇪🇸', Italia: '🇮🇹', Ujerumani: '🇩🇪', Ufaransa: '🇫🇷', Brazil: '🇧🇷'};
+const gmLabel = g => g <= 90 ? g + "'" : '90+' + (g - 90) + "'";
+const VBTN = (m, p, o, label) => `<button class="odd" data-v="1" data-e="v${m.id}" data-p="${p}" data-o="${o}" data-t="${esc(m.home)} vs ${esc(m.away)}"><small>${label}</small><b>${o}</b></button>`;
+function vrow(m) {
+  const t = vTab, O = m.odds, when = new Date(m.starts_at).toLocaleTimeString('sw-TZ', {hour: '2-digit', minute: '2-digit'});
+  const head = t === 'live' ? `<span class="live">● LIVE ${gmLabel(m.gm)}</span>` : t === 'done' ? 'Imeisha' : when;
+  const score = t === 'upcoming' ? '' : `<div class="score"><div>${m.hg}</div><div>${m.ag}</div></div>`;
+  const odds = t === 'upcoming' && O ? `<div class="odds">${['home', 'draw', 'away'].map(p => VBTN(m, p, O[p], TR[p])).join('')}</div>` : '';
+  const more = t === 'upcoming' && O ? `<details><summary>+11 machaguo</summary><div class="vgrid">${['1x', 'x2', '12', 'o15', 'u15', 'o25', 'u25', 'o35', 'u35', 'gg', 'ng'].map(p => VBTN(m, p, O[p], NAMES[p])).join('')}</div></details>` : '';
+  const goals = (m.goals || []).map(g => `<div>⚽ ${gmLabel(g.m)} ${esc(g.t === 'h' ? m.home : m.away)}</div>`).join('');
+  const tl = t === 'upcoming' ? '' : `<div class="gl">${goals || 'Hakuna goli'}${t === 'done' ? `<div style="margin-top:4px">Kipindi cha 1: ${m.hh}-${m.ha} · Mwisho: ${m.hg}-${m.ag}</div>` : '<div style="margin-top:4px">Dau limefungwa.</div>'}</div>`;
+  return `<div class="ev"><div class="meta" style="display:flex;justify-content:space-between;gap:8px"><span>${head}</span><span>${esc(m.league)}</span></div><div class="mrow"><div class="tm"><div>${esc(m.home)}</div><div>${esc(m.away)}</div></div>${score}${odds}</div>${more}${tl}</div>`;
+}
+function renderVirtual() {
+  const list = VF[vTab], q = $('#vq').value.trim().toLowerCase(), countries = [...new Set(list.map(m => m.country))].sort();
+  if (vCountry && !countries.includes(vCountry)) vCountry = '';
+  $('#vcountry').innerHTML = ['', ...countries].map(c => `<button data-c="${esc(c)}" class="${c === vCountry ? 'on' : ''}">${c ? (FLAG[c] || '') + ' ' + esc(c) : 'Zote'}</button>`).join('');
+  $$('#vcountry button').forEach(b => b.onclick = () => { vCountry = b.dataset.c; vLimit = 40; renderVirtual(); });
+  const f = list.filter(m => (!vCountry || m.country === vCountry) && (!q || (m.home + ' ' + m.away + ' ' + m.country + ' ' + m.league).toLowerCase().includes(q))), shown = f.slice(0, vLimit), g = {};
+  shown.forEach(m => (g[m.country] ||= []).push(m));
+  $('#vlist').innerHTML = Object.entries(g).map(([c, a]) => `<div class="grp">${FLAG[c] || ''} ${esc(c)}</div>` + a.map(vrow).join('')).join('')
+    + (f.length > shown.length ? `<button class="btn alt" id="vmore">Ona zaidi (${f.length - shown.length})</button>` : '') || '<p class="note">Hakuna mechi kwenye sehemu hii sasa hivi.</p>';
+  if ($('#vmore')) $('#vmore').onclick = () => { vLimit += 40; renderVirtual(); };
+  bindOdds(); paint();
+}
+async function vRefresh(force) {
+  if (force || Date.now() - vTickAt > 60000) { vTickAt = Date.now(); await sb.rpc('v_tick'); }
+  const {data, error} = await sb.rpc('v_feed', {p_scope: vTab}); if (error) return toast(error.message);
+  VF[vTab] = data || []; renderVirtual();
+}
+async function loadVirtual() { refreshBal(); loadSettings(); await vRefresh(true); vTimer = setInterval(() => vRefresh(false), 10000); }
+$$('#vtabs button').forEach(b => b.onclick = () => { vTab = b.dataset.t; vLimit = 40; $$('#vtabs button').forEach(x => x.classList.toggle('on', x === b)); VF[vTab] = []; renderVirtual(); vRefresh(false); });
+$('#vq').oninput = () => { vLimit = 40; renderVirtual(); };
+
 // ---- my bets / wallet
 async function loadBets() {
-  const [s, a] = await Promise.all([
+  const [s, a, vb] = await Promise.all([
     sb.from('bets').select('*, events(home, away)').order('created_at', {ascending: false}).limit(50),
-    sb.from('accas').select('*, acca_legs(pick, odds, status, mult, events(home, away))').order('created_at', {ascending: false}).limit(50)]);
+    sb.from('accas').select('*, acca_legs(pick, odds, status, mult, events(home, away))').order('created_at', {ascending: false}).limit(50),
+    sb.from('vbets').select('*, vlegs(pick, odds, status, vmatches(home, away))').order('created_at', {ascending: false}).limit(50)]);
   const L = {pending: 'Inasubiri', lost: 'Umepoteza', void: 'Imerudishwa', partial: 'Imerudishwa nusu'}, sym = {pending: '•', won: '✓', lost: '✗', void: '↺', partial: '↺'};
   const stt = x => x.status === 'won' ? 'Umeshinda ' + fmt(x.payout) : L[x.status];
   const card = (x, legs, title) => ({t: x.created_at, h: `<div class="bt"><div class="bt-h"><b>${title} #${esc(x.code || x.id)}</b><span class="${x.status}">${stt(x)}</span></div>${legs}<div class="bt-f"><span class="meta">Odds ${x.total_odds ?? x.odds} · Dau TZS ${fmt(x.stake)}</span><button class="shr" data-code="${esc(x.code || '')}">Shiriki</button></div></div>`});
   const lg = (ev, pick, odds, mark, cls) => `<div class="lg"><span>${esc(ev.home)} - ${esc(ev.away)}<small>${esc(pl(pick))}</small></span><span>@${odds} <span class="${cls}">${mark}</span></span></div>`;
   const items = [
     ...(s.data || []).map(x => card(x, lg(x.events, x.pick, x.odds, sym[x.status], x.status), 'Dau')),
-    ...(a.data || []).map(k => card(k, k.acca_legs.map(l => lg(l.events, l.pick, l.odds, l.status === 'pending' ? '•' : l.mult > 1 ? '✓' : l.mult == 0 ? '✗' : '↺', l.status === 'pending' ? 'pending' : l.mult > 1 ? 'won' : l.mult == 0 ? 'lost' : 'pending')).join(''), `Mkeka (mechi ${k.acca_legs.length})`))
+    ...(a.data || []).map(k => card(k, k.acca_legs.map(l => lg(l.events, l.pick, l.odds, l.status === 'pending' ? '•' : l.mult > 1 ? '✓' : l.mult == 0 ? '✗' : '↺', l.status === 'pending' ? 'pending' : l.mult > 1 ? 'won' : l.mult == 0 ? 'lost' : 'pending')).join(''), `Mkeka (mechi ${k.acca_legs.length})`)),
+    ...(vb.data || []).map(k => card(k, k.vlegs.map(l => lg(l.vmatches, l.pick, l.odds, sym[l.status] || '•', l.status)).join(''), `Virtual (mechi ${k.vlegs.length})`))
   ].sort((x, y) => new Date(y.t) - new Date(x.t));
   $('#mybets').innerHTML = items.map(i => i.h).join('') || '<p class="note">Bado hujaweka dau.</p>';
   $$('.shr').forEach(b => b.onclick = () => b.dataset.code ? shareCode(b.dataset.code) : toast('Namba haipo'));
 }
 async function loadWallet() {
-  refreshBal();
+  refreshBal(); loadSettings().then(() => $('#limNote').textContent = `Kuweka: TZS ${fmt(ST.min_deposit)} - ${fmt(ST.max_deposit)}. Kutoa kuanzia TZS ${fmt(ST.min_withdraw)}.`);
   const {data} = await sb.from('transactions').select('*').order('created_at', {ascending: false}).limit(30);
   $('#txs').innerHTML = data?.map(t => `<div class="row"><div>${esc(t.note)}<div class="meta">${new Date(t.created_at).toLocaleString('sw-TZ')}</div></div><b class="${t.amount > 0 ? 'won' : 'lost'}">${fmt(t.amount)}</b></div>`).join('') || '<p class="note">Hakuna miamala.</p>';
 }
-$('#dep').onclick = async () => { if (await rpc('demo_deposit', {p_amount: +$('#amt').value})) { toast('Imewekwa'); loadWallet(); } };
-$('#wd').onclick = async () => { if (await rpc('demo_withdraw', {p_amount: +$('#amt').value})) { toast('Imetolewa'); loadWallet(); } };
+$('#dep').onclick = async () => { const a = +$('#amt').value;
+  if (a < ST.min_deposit) return toast(`Kiwango cha chini cha kuweka ni TZS ${fmt(ST.min_deposit)}`); if (a > ST.max_deposit) return toast(`Kiwango cha juu cha kuweka ni TZS ${fmt(ST.max_deposit)}`);
+  if (await rpc('deposit_checked', {p_amount: a})) { toast('Imewekwa'); loadWallet(); } };
+$('#wd').onclick = async () => { const a = +$('#amt').value;
+  if (a < ST.min_withdraw) return toast(`Kiwango cha chini cha kutoa ni TZS ${fmt(ST.min_withdraw)}`);
+  if (await rpc('withdraw_checked', {p_amount: a})) { toast('Imetolewa'); loadWallet(); } };
 
 // ---- admin
 let bnAdmin = [];
@@ -440,8 +587,42 @@ function renderBnAdmin() {
   });
 }
 $('#bnAdd').onclick = () => { bnAdmin.push({id: null, title: '', body: '', image_url: null, bonus: false, active: true, sort: bnAdmin.length}); renderBnAdmin(); };
+const SETF = [['min_deposit', 'Deposit ya chini (TZS)'], ['max_deposit', 'Deposit ya juu (TZS)'], ['min_bet', 'Dau la chini la mkeka (TZS)'], ['min_withdraw', 'Withdrawal ya chini (TZS)'], ['tax_pct', 'Kodi ya zuio (%)'], ['bonus_pct', 'Bonasi ya mkeka (%)'], ['bonus_min_legs', 'Mechi za chini kupata bonasi']];
+async function loadAdminStats() {
+  const {data, error} = await sb.rpc('admin_stats'); if (error) return $('#stats').innerHTML = `<p class="note">${esc(error.message)}</p>`;
+  const c = (l, v) => `<div class="stat"><small>${l}</small><b>${v}</b></div>`, z = n => 'TZS ' + fmt(n);
+  $('#stats').innerHTML = c('Wachezaji wote', fmt(data.players)) + c('Dau zilizowekwa leo', fmt(data.bets_today)) + c('JUMLA ya dau leo', z(data.stake_today)) + c('JUMLA ya ushindi (dau za leo)', z(data.won_today))
+    + c('Faida ya mfumo (leo)', z(data.stake_today - data.won_today)) + c('Salio la wachezaji wote', z(data.wallets_total));
+}
+async function loadSettingsAdmin() {
+  await loadSettings();
+  $('#setBox').innerHTML = SETF.map(([k, l]) => `<label for="st-${k}">${l}</label><input id="st-${k}" type="number" min="0" step="any" value="${ST[k]}">`).join('');
+}
+$('#setSave').onclick = async () => {
+  for (const [k] of SETF) { const v = $('#st-' + k).value; if (v === '' || +v < 0) return toast('Jaza thamani sahihi'); }
+  for (const [k] of SETF) if (+$('#st-' + k).value !== ST[k] && !(await rpc('admin_set_setting', {p_key: k, p_val: +$('#st-' + k).value}))) return;
+  toast('Mipangilio imehifadhiwa'); loadSettingsAdmin(); loadAudit();
+};
+let PL = [];
+async function loadPlayers() { const {data, error} = await sb.rpc('admin_players'); if (error) return $('#plist').innerHTML = `<p class="note">${esc(error.message)}</p>`; PL = data || []; renderPlayers(); }
+function renderPlayers() {
+  const q = $('#pq').value.trim().toLowerCase(), list = PL.filter(p => !q || [p.full_name, p.name, p.email, p.phone].join(' ').toLowerCase().includes(q)).slice(0, 100);
+  $('#plist').innerHTML = list.map(p => `<details class="ev" data-id="${esc(p.id)}"><summary style="text-align:left;display:flex;justify-content:space-between;gap:8px;margin:0"><span>${esc(p.full_name || p.name || p.email)} ${p.blocked ? '🚫' : ''}</span><span style="color:var(--gold)">TZS ${fmt(p.balance)}</span></summary>
+    <div class="meta" style="margin:8px 0">${esc(p.email)} · alijiunga ${p.joined ? new Date(p.joined).toLocaleDateString('sw-TZ') : '-'}</div>
+    <label>Jina</label><input data-f="name" value="${esc(p.full_name || p.name)}"><label>Simu</label><input data-f="phone" value="${esc(p.phone)}">
+    <label class="chk"><input type="checkbox" data-f="blocked" ${p.blocked ? 'checked' : ''}>Zuia akaunti (hawezi kuweka dau)</label>
+    <button class="btn" data-psave style="margin:8px 0 14px">Hifadhi mabadiliko</button>
+    <label>Ongeza au punguza salio (namba hasi = kupunguza)</label><input type="number" data-f="amt" inputmode="numeric"><input data-f="note" placeholder="Sababu"><button class="btn alt" data-padj>Rekebisha salio</button></details>`).join('') || '<p class="note">Hakuna wachezaji.</p>';
+  $$('[data-psave]').forEach(b => b.onclick = async () => { const d = b.closest('details'), f = n => d.querySelector(`[data-f="${n}"]`);
+    if (await rpc('admin_update_player', {p_id: d.dataset.id, p_name: f('name').value.trim(), p_phone: f('phone').value.trim(), p_blocked: f('blocked').checked})) { toast('Imehifadhiwa'); loadPlayers(); } });
+  $$('[data-padj]').forEach(b => b.onclick = async () => { const d = b.closest('details'), f = n => d.querySelector(`[data-f="${n}"]`), a = +f('amt').value;
+    if (!a) return toast('Weka kiasi'); if (confirm(`Rekebisha salio kwa TZS ${fmt(a)}?`) && await rpc('admin_adjust_balance', {p_user: d.dataset.id, p_amount: a, p_note: f('note').value.trim()})) { toast('Salio limerekebishwa'); loadPlayers(); loadAdminStats(); } });
+}
+$('#pq').oninput = renderPlayers;
+async function loadAudit() { const {data: a} = await sb.from('audit_log').select('*').order('created_at', {ascending: false}).limit(15);
+  $('#audit').innerHTML = a?.map(x => `<div class="row"><span>${esc(x.action)}</span><span class="meta">${new Date(x.created_at).toLocaleString('sw-TZ')}</span></div>`).join('') || ''; }
 async function loadAdmin() {
-  loadBannersAdmin();
+  loadAdminStats(); loadSettingsAdmin(); loadPlayers(); loadBannersAdmin();
   const {data} = await sb.from('events').select('*').eq('status', 'open').order('starts_at');
   $('#openEvs').innerHTML = data?.map(e => `<div class="ev"><div class="teams">${esc(e.home)} vs ${esc(e.away)}</div>
     <div class="meta">Magoli ya mwisho (dakika 90)</div><div class="grid2"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.home)}" aria-label="Magoli ya mwisho ${esc(e.home)}" id="hg${e.id}"><input type="number" min="0" inputmode="numeric" placeholder="${esc(e.away)}" aria-label="Magoli ya mwisho ${esc(e.away)}" id="ag${e.id}"></div>
