@@ -109,6 +109,7 @@ nav .nlive svg{color:#ff6b8f}
 nav .nlive::after{content:'';position:absolute;top:9px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:var(--hot);animation:pulse 1.2s infinite}
 .slipbar,.slip{bottom:66px}
 body{padding-bottom:100px}
+.vtag{background:#7b2ff7;color:#fff;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:800;margin-right:6px;letter-spacing:.4px}
 </style>
 </head>
 <body>
@@ -140,7 +141,7 @@ body{padding-bottom:100px}
 </section>
 <section id="v-live" class="hide"><h2>LIVE</h2><div id="liveList"></div></section>
 <section id="v-virtual" class="hide"><h2>Virtual &#9917;</h2>
-  <p class="note">Mechi 200 kila siku, zinajiendesha zenyewe. Matokeo yamewekwa kabla na hayabadilishwi.</p>
+  <p class="note">Mechi 1,000 kila siku zinazochezwa na kompyuta (simulation), si mechi halisi. Matokeo yamewekwa kabla na hayabadilishwi.</p>
   <input id="vq" placeholder="Tafuta nchi, timu au ligi..." aria-label="Tafuta Virtual">
   <div class="cchips" id="vcountry"></div>
   <div class="tabs" id="vtabs"><button data-t="live" class="on">LIVE</button><button data-t="upcoming">Zijazo</button><button data-t="done">Matokeo</button></div>
@@ -360,17 +361,26 @@ async function loadBanners() {
 let EV = [];
 const ek = b => isNaN(+b.dataset.e) ? b.dataset.e : +b.dataset.e;
 function groupByLeague(list, live) { const g = {}; list.forEach(e => (g[e.league] ||= []).push(e)); return Object.entries(g).map(([l, a]) => `<div class="grp">${esc(l)}</div>` + a.map(e => row(e, live)).join('')).join(''); }
+let VH = {live: [], upcoming: []};
 function renderEvents() {
-  const q = ($('#evq').value || '').trim().toLowerCase(), now = new Date(), all = EV.filter(e => !q || (e.home + ' ' + e.away + ' ' + e.league).toLowerCase().includes(q)),
-    liveEv = all.filter(e => new Date(e.starts_at) <= now), upEv = all.filter(e => new Date(e.starts_at) > now);
-  $('#events').innerHTML = groupByLeague(upEv, false) || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
-  $('#liveList').innerHTML = groupByLeague(liveEv, true) || '<p class="note">Hakuna mechi za LIVE kwa sasa.</p>';
+  const q = ($('#evq').value || '').trim().toLowerCase(), now = new Date(), hit = t => !q || t.toLowerCase().includes(q),
+    all = EV.filter(e => hit(e.home + ' ' + e.away + ' ' + e.league)), vf = l => l.filter(m => hit(m.home + ' ' + m.away + ' ' + m.league + ' ' + m.country)),
+    mix = (r, v, rl, vt) => [...r.map(e => ({t: +new Date(e.starts_at), h: row(e, rl)})), ...vf(v).map(m => ({t: +new Date(m.starts_at), h: vrow(m, vt)}))].sort((x, y) => x.t - y.t).map(x => x.h).join('');
+  $('#events').innerHTML = mix(all.filter(e => new Date(e.starts_at) > now), VH.upcoming, false, 'upcoming') || '<p class="note">Hakuna mechi sasa hivi. Rudi baadaye.</p>';
+  $('#liveList').innerHTML = mix(all.filter(e => new Date(e.starts_at) <= now), VH.live, true, 'live') || '<p class="note">Hakuna mechi za LIVE kwa sasa.</p>';
   bindOdds(); paint();
+}
+async function loadVHome() {
+  if (Date.now() - vTickAt > 60000) { vTickAt = Date.now(); await sb.rpc('v_tick'); }
+  const [u, l] = await Promise.all([sb.rpc('v_feed', {p_scope: 'upcoming'}), sb.rpc('v_feed', {p_scope: 'live'})]);
+  VH = {upcoming: (u.data || []).slice(0, 40), live: (l.data || []).slice(0, 40)};
+  renderEvents();
 }
 async function loadEvents() {
   refreshBal(); loadBanners(); loadSettings();
   const {data} = await sb.from('events').select('*').eq('status', 'open').gt('starts_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('starts_at');
   EV = data || []; renderEvents();
+  loadVHome(); vTimer = setInterval(() => { if (!$('#v-live').classList.contains('hide')) loadVHome(); }, 15000);
 }
 $('#evq').oninput = renderEvents;
 function bindOdds() {
@@ -500,10 +510,10 @@ $('#codeGo').onclick = () => loadCode($('#codeIn').value);
 let vTab = 'live', vCountry = '', vLimit = 40, vTickAt = 0, VF = {live: [], upcoming: [], done: []};
 const FLAG = {Tanzania: '🇹🇿', Kenya: '🇰🇪', Uingereza: '🇬🇧', Uhispania: '🇪🇸', Italia: '🇮🇹', Ujerumani: '🇩🇪', Ufaransa: '🇫🇷', Brazil: '🇧🇷'};
 const gmLabel = g => g <= 90 ? g + "'" : '90+' + (g - 90) + "'";
-const VBTN = (m, p, o, label) => `<button class="odd" data-v="1" data-e="v${m.id}" data-p="${p}" data-o="${o}" data-t="${esc(m.home)} vs ${esc(m.away)}"><small>${label}</small><b>${o}</b></button>`;
-function vrow(m) {
-  const t = vTab, O = m.odds, when = new Date(m.starts_at).toLocaleTimeString('sw-TZ', {hour: '2-digit', minute: '2-digit'});
-  const head = t === 'live' ? `<span class="live">● LIVE ${gmLabel(m.gm)}</span>` : t === 'done' ? 'Imeisha' : when;
+const VBTN = (m, p, o, label) => `<button class="odd" data-v="1" data-e="v${m.id}" data-p="${p}" data-o="${o}" data-t="${esc(m.home)} vs ${esc(m.away)} (Virtual)"><small>${label}</small><b>${o}</b></button>`;
+function vrow(m, t = vTab) {
+  const O = m.odds, when = new Date(m.starts_at).toLocaleTimeString('sw-TZ', {hour: '2-digit', minute: '2-digit'});
+  const head = '<span class="vtag">VIRTUAL</span>' + (t === 'live' ? `<span class="live">● LIVE ${gmLabel(m.gm)}</span>` : t === 'done' ? 'Imeisha' : when);
   const score = t === 'upcoming' ? '' : `<div class="score"><div>${m.hg}</div><div>${m.ag}</div></div>`;
   const odds = t === 'upcoming' && O ? `<div class="odds">${['home', 'draw', 'away'].map(p => VBTN(m, p, O[p], TR[p])).join('')}</div>` : '';
   const more = t === 'upcoming' && O ? `<details><summary>+11 machaguo</summary><div class="vgrid">${['1x', 'x2', '12', 'o15', 'u15', 'o25', 'u25', 'o35', 'u35', 'gg', 'ng'].map(p => VBTN(m, p, O[p], NAMES[p])).join('')}</div></details>` : '';
